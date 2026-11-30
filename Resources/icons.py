@@ -1,9 +1,9 @@
 """Cubby's icons, from one drawing. Edit the geometry or colours here, then run:  python3 Resources/icons.py
 
-The mark is a tilted clipboard drawn as one line, defined once on a 100-unit grid (GLYPH). Every asset uses that
+The mark is a tilted clipboard drawn as one line, defined once on a 100-unit grid (glyph()). Every asset uses that
 same path; only the stroke weight changes with size (heavier when small) and tiny sizes drop a line:
 
-  AppIcon.svg       1024 master: cream body, red line         -> AppIcon.icns (48 px and up), AppIcon.png
+  AppIcon.svg       1024 master: cream body, red line         -> AppIcon.icns (64 px and up), AppIcon.png
   AppIcon-small.svg 16 and 32 px: heavier line, two text lines     -> AppIcon.icns (16, 32)
   MenuBarIcon.svg   18 pt tall template, two text lines (black on clear; macOS tints it), loaded as SVG at runtime
 
