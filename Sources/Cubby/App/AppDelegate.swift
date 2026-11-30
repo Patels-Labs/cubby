@@ -54,8 +54,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Hotkeys.shared.register(keyCode: k.code, modifiers: k.mods) { PanelController.shared.toggle() }
     }
 
+    /// The menu bar mark, drawn by Resources/icons.py and shipped as SVG; while paused it's dimmed.
+    private static let statusImage: NSImage? = {
+        let img = Bundle.main.url(forResource: "MenuBarIcon", withExtension: "svg").flatMap(NSImage.init(contentsOf:))
+            ?? NSImage(systemSymbolName: "list.clipboard", accessibilityDescription: nil)
+        img?.isTemplate = true
+        img?.accessibilityDescription = "Cubby"
+        return img
+    }()
+
     private func refreshStatusIcon() {
-        statusItem.button?.image = MenuBarIcon.image(paused: Settings.isPaused)
+        statusItem.button?.image = Self.statusImage
+        statusItem.button?.appearsDisabled = Settings.isPaused
     }
 
     private func buildMenu() {
