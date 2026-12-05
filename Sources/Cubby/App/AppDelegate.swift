@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Settings.register()
+        Updates.start()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.target = self
         statusItem.button?.action = #selector(statusClicked)
@@ -93,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         menu.addItem(.separator())
         menu.addItem(ActionItem("About Cubby", key: "") { NSApp.activate(); NSApp.orderFrontStandardAboutPanel(nil) })
+        if Updates.isConfigured { menu.addItem(ActionItem("Check for Updates…", key: "") { Updates.checkNow() }) }
         menu.addItem(ActionItem("Settings…", key: ",") { SettingsWindow.shared.show() })
         menu.addItem(ActionItem("Quit Cubby", key: "q") { NSApp.terminate(nil) })
     }

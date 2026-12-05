@@ -12,16 +12,28 @@ cp .build/release/Cubby "$APP/Contents/MacOS/"
 cp Resources/Info.plist "$APP/Contents/"
 cp Resources/AppIcon.icns Resources/MenuBarIcon.svg "$APP/Contents/Resources/" # drawn by Resources/icons.py
 
+# Sparkle (self-updating): bundle the framework next to the binary. Cubby isn't sandboxed, so Sparkle's XPC helpers
+# aren't needed; dropping them leaves only Autoupdate and Updater.app to sign.
+mkdir -p "$APP/Contents/Frameworks"
+cp -R .build/release/Sparkle.framework "$APP/Contents/Frameworks/"
+rm -rf "$APP/Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices" "$APP/Contents/Frameworks/Sparkle.framework/XPCServices"
+install_name_tool -add_rpath @executable_path/../Frameworks "$APP/Contents/MacOS/Cubby" 2>/dev/null || true
+
 # A stable signing identity keeps the Accessibility grant (needed for direct paste) across rebuilds.
 # `release` signs with Developer ID + hardened runtime instead, which notarization requires.
 KIND="Apple Development"; [[ "${1:-}" == release ]] && KIND="Developer ID Application"
 IDENTITY="${CUBBY_SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk -v k="$KIND" 'index($0, k) {print $2; exit}')}"
 if [[ "${1:-}" == release ]]; then
   [[ -n "$IDENTITY" ]] || { echo "No Developer ID Application certificate in the keychain" >&2; exit 1; }
-  codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+  SIGN=(codesign --force --options runtime --timestamp --sign "$IDENTITY")
 else
-  codesign --force --sign "${IDENTITY:--}" "$APP"
+  SIGN=(codesign --force --sign "${IDENTITY:--}")
 fi
+# Inside out: Sparkle's helpers, then the framework, then the app.
+SPK="$APP/Contents/Frameworks/Sparkle.framework/Versions/B"
+"${SIGN[@]}" "$SPK/Autoupdate" "$SPK/Updater.app"
+"${SIGN[@]}" "$APP/Contents/Frameworks/Sparkle.framework"
+"${SIGN[@]}" "$APP"
 echo "Built $APP (signed: ${IDENTITY:-ad-hoc})"
 
 if [[ "${1:-}" == run ]]; then

@@ -127,6 +127,10 @@ struct GeneralTab: View {
                     log("login item: \(error)"); ui.login = SMAppService.mainApp.status == .enabled
                 }
             }
+            if Updates.isConfigured {
+                Toggle("Check for updates automatically", isOn: Binding(get: { Updates.automaticallyChecks },
+                                                                      set: { Updates.automaticallyChecks = $0 }))
+            }
             Toggle("Sound when something is copied", isOn: $sound)
             Picker("Paste items", selection: $direct) {
                 Text("Into the app you were in").tag(true)

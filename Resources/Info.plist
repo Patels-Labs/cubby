@@ -24,5 +24,9 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 Heet Patel. Licensed under the GNU GPL v3.</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/Patels-Labs/cubby/releases/latest/download/appcast.xml</string>
 </dict>
 </plist>
