@@ -118,6 +118,9 @@ final class PanelController: NSObject, NSWindowDelegate {
     /// Esc closes the preview first, then the drawer.
     private func escape() { preview.isVisible ? preview.hide() : hide() }
 
+    /// `--demo-preview`: opens the preview on the selected clip.
+    func demoPreview() { updatePreview() }
+
     private func togglePreview() { preview.isVisible ? preview.hide() : updatePreview() }
 
     private func updatePreview() {

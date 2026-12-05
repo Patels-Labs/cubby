@@ -44,7 +44,7 @@ final class SearchField: NSView, NSTextFieldDelegate {
 
     func setFocused(_ on: Bool) {
         layer?.borderWidth = on ? 1.5 : 0
-        layer?.borderColor = NSColor.controlAccentColor.withAlphaComponent(0.7).cgColor
+        layer?.borderColor = Ink.ink.withAlphaComponent(0.7).cgColor
     }
 
     func controlTextDidEndEditing(_ obj: Notification) { setFocused(false) }
@@ -68,10 +68,10 @@ final class SearchField: NSView, NSTextFieldDelegate {
             let b = FirstMouseButton(title: item.title + "  ×", target: nil, action: nil)
             b.isBordered = false
             b.font = .systemFont(ofSize: 11, weight: .semibold)
-            b.contentTintColor = .controlAccentColor
+            b.contentTintColor = Ink.ink
             b.wantsLayer = true
             b.layer?.cornerRadius = 9
-            b.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.16).cgColor
+            b.layer?.backgroundColor = Ink.ink.withAlphaComponent(0.16).cgColor
             b.heightAnchor.constraint(equalToConstant: 18).isActive = true
             b.widthAnchor.constraint(equalToConstant: b.fittingSize.width + 10).isActive = true
             let remove = item.remove

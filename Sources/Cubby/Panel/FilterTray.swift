@@ -116,12 +116,12 @@ final class Chip: NSView {
         layer?.cornerCurve = .continuous
         let icon = NSImageView(image: image ?? symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) } ?? NSImage())
         icon.symbolConfiguration = .init(pointSize: 11, weight: .medium)
-        icon.contentTintColor = on ? .controlAccentColor : .secondaryLabelColor
+        icon.contentTintColor = on ? Ink.ink : .secondaryLabelColor
         icon.widthAnchor.constraint(equalToConstant: 14).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 14).isActive = true
         let label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: 11.5, weight: on ? .semibold : .regular)
-        label.textColor = on ? .controlAccentColor : .labelColor
+        label.textColor = on ? Ink.ink : .labelColor
         label.lineBreakMode = .byTruncatingTail
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let s = NSStackView(views: [icon, label])
@@ -144,6 +144,6 @@ final class Chip: NSView {
     override func mouseUp(with event: NSEvent) { action() }
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
-        layer?.backgroundColor = (on ? NSColor.controlAccentColor.withAlphaComponent(0.16) : hover ? Theme.chipFill : Theme.fieldFill).cgColor
+        layer?.backgroundColor = (on ? Ink.ink.withAlphaComponent(0.16) : hover ? Theme.chipFill : Theme.fieldFill).cgColor
     }
 }

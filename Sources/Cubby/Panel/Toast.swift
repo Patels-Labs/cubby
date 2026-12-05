@@ -29,7 +29,7 @@ final class Toast {
         label.font = .systemFont(ofSize: 13, weight: .semibold)
         button.isBordered = false
         button.font = .systemFont(ofSize: 13, weight: .semibold)
-        button.contentTintColor = .controlAccentColor
+        button.contentTintColor = Ink.ink
         button.target = self
         button.action = #selector(tapped)
         let stack = NSStackView(views: [label, button])

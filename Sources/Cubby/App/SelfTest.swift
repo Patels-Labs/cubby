@@ -6,6 +6,14 @@ enum SelfTest {
         var failures = 0, checks = 0
         func check(_ ok: Bool, _ what: String) { checks += 1; if !ok { failures += 1; print("FAIL: \(what)") } }
 
+        // Motion springs: start at 0, end at 1; bouncy overshoots, snap and follow never do.
+        for m in [Motion.snap, .follow, .quick, .glide, .smooth, .bouncy, .push] {
+            check(abs(m.curve(0)) < 1e-9 && abs(m.curve(1) - 1) < 0.002, "spring \(m) ends at 1")
+        }
+        let samples = stride(from: 0.0, through: 1, by: 0.01)
+        check(Motion.reduced || samples.contains { Motion.bouncy.curve($0) > 1.01 }, "bouncy overshoots") // Reduce Motion: no bounce
+        check(!samples.contains { Motion.snap.curve($0) > 1.0001 || Motion.follow.curve($0) > 1.0001 }, "snap and follow never overshoot")
+
         // Secondary 1920×1080 display at x 1680 with no Dock: window hugs the right edge, full height.
         let w = Theme.windowFrame(visible: CGRect(x: 1680, y: 0, width: 1920, height: 1080))
         check(w == CGRect(x: 3600 - 440, y: 0, width: 440, height: 1080), "windowFrame \(w)")

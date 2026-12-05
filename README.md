@@ -53,7 +53,7 @@ Releases are signed with a Developer ID and notarized by Apple, so they open lik
 Cubby updates itself: it checks for new versions in the background (or use **Check for Updates…** in the menu bar menu) and installs them when you say so. You can turn automatic checks off in Settings → General.
 To paste straight into the app you were using, Cubby needs **Accessibility** permission. Without it, Return copies the clip and you press ⌘V yourself.
 
-Requires macOS 14 or later.
+Requires macOS 26 or later.
 
 ## Build from source
 

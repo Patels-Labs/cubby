@@ -195,7 +195,7 @@ final class DrawerView: NSView {
         for (lid, b) in railButtons { b.selected = lid == current }
 
         let shown = store.search(query, filter: filter, board: boardID)
-        filterButton.contentTintColor = filter.isEmpty ? .secondaryLabelColor : .controlAccentColor
+        filterButton.contentTintColor = filter.isEmpty ? .secondaryLabelColor : Ink.ink
         if !tray.isHidden { tray.update(filter, apps: store.topApps()) }
         let name = boardID.flatMap { id in boards.first { $0.id == id }?.name } ?? "History"
         titleLabel.stringValue = name
@@ -558,20 +558,9 @@ final class DrawerView: NSView {
     private func endEditing(commit: Bool) { editor?.finish(commit: commit) }
 
     private static func makeGlass() -> NSView {
-        if #available(macOS 26.0, *) {
-            let g = NSGlassEffectView()
-            g.cornerRadius = Theme.radius
-            return g
-        }
-        let v = NSVisualEffectView()
-        v.material = .hudWindow
-        v.blendingMode = .behindWindow
-        v.state = .active
-        v.wantsLayer = true
-        v.layer?.cornerRadius = Theme.radius
-        v.layer?.cornerCurve = .continuous
-        v.layer?.masksToBounds = true
-        return v
+        let g = NSGlassEffectView()
+        g.cornerRadius = Theme.radius
+        return g
     }
 }
 
@@ -723,7 +712,7 @@ final class RailButton: NSView {
     override func updateLayer() {
         layer?.backgroundColor = selected || hover ? Theme.chipFill.cgColor : .clear
         layer?.borderWidth = hover && dragging ? 2 : 0
-        layer?.borderColor = NSColor.controlAccentColor.cgColor
+        layer?.borderColor = Ink.ink.cgColor
     }
 
     // Drag a card onto a pinboard tile to pin it.

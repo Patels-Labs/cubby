@@ -474,7 +474,7 @@ final class CardView: NSView {
     override func updateLayer() {
         layer?.backgroundColor = (isHovered || isSelected ? Theme.cardHover : Theme.cardFill).cgColor
         layer?.borderWidth = isSelected ? 2 : 0
-        layer?.borderColor = NSColor.controlAccentColor.cgColor
+        layer?.borderColor = Ink.ink.cgColor
     }
 
     // MARK: sizing (shared by layout and the table's row heights)

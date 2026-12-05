@@ -19,6 +19,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Settings.register()
+        if Demo.isOn { // sample clips in a throwaway store; nothing that would compete with the real Cubby
+            NSApp.mainMenu = Self.mainMenu()
+            if CommandLine.arguments.contains("--light") { NSApp.appearance = NSAppearance(named: .aqua) }
+            return Demo.launch(CommandLine.arguments)
+        }
         Updates.start()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.target = self

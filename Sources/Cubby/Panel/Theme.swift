@@ -13,16 +13,13 @@ enum Theme {
     static let cardRadius: CGFloat = 12
     static let cardGap: CGFloat = 8
 
-    static let cardFill = dynamic(light: NSColor(white: 1, alpha: 0.72), dark: NSColor(white: 1, alpha: 0.06))
-    static let cardHover = dynamic(light: NSColor(white: 1, alpha: 0.95), dark: NSColor(white: 1, alpha: 0.10))
-    static let chipFill = dynamic(light: NSColor(white: 0, alpha: 0.07), dark: NSColor(white: 1, alpha: 0.10))
-    static let fieldFill = dynamic(light: NSColor(white: 0, alpha: 0.05), dark: NSColor(white: 1, alpha: 0.08))
-    static let railFill = dynamic(light: NSColor(white: 0, alpha: 0.035), dark: NSColor(white: 0, alpha: 0.18))
-    static let hairline = dynamic(light: NSColor(white: 0, alpha: 0.10), dark: NSColor(white: 1, alpha: 0.12))
-
-    static func dynamic(light: NSColor, dark: NSColor) -> NSColor {
-        NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light }
-    }
+    // Fills are label colour at low alpha (design system §4–§7), so they read on any glass in light and dark.
+    static let cardFill = NSColor.labelColor.withAlphaComponent(0.05)   // surface.card
+    static let cardHover = NSColor.labelColor.withAlphaComponent(0.08)
+    static let chipFill = NSColor.labelColor.withAlphaComponent(0.06)   // hover fill
+    static let fieldFill = NSColor.labelColor.withAlphaComponent(0.08)  // quiet capsule
+    static let railFill = NSColor.labelColor.withAlphaComponent(0.03)
+    static let hairline = NSColor.labelColor.withAlphaComponent(0.12)
 
     /// Window frame for a screen: right edge, full visible height, wide enough for drawer + shadow.
     static func windowFrame(visible: CGRect) -> CGRect {

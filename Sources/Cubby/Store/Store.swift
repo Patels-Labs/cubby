@@ -67,8 +67,8 @@ final class DB {
 /// Everything Cubby keeps: `store.sqlite` (rows, previews, FTS) + `blobs/<uuid>.lzfse` (the full pasteboard payload).
 /// Thread-safe: the watcher inserts from its queue, the drawer reads on main.
 final class Store: @unchecked Sendable {
-    static let shared = Store(directory: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        .appending(path: "Cubby"))
+    static let shared = Store(directory: Demo.isOn ? Demo.dir
+        : FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "Cubby"))
     static let changed = Notification.Name("CubbyStoreChanged")
 
     /// Pinboard swatches, in the order new boards take them.
