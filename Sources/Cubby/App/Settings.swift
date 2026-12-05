@@ -302,6 +302,9 @@ final class NewTextWindow: NSObject, NSTextViewDelegate {
             let add = NSButton(title: "Add to History", target: self, action: #selector(add))
             add.keyEquivalent = "\r"
             add.keyEquivalentModifierMask = .command
+            add.bezelStyle = .glass // glass.prominent: the one primary action, tinted ink
+            add.tintProminence = .primary
+            add.bezelColor = Ink.ink
             let hint = NSTextField(labelWithString: "⌘↩ to add")
             hint.textColor = .tertiaryLabelColor
             hint.font = .systemFont(ofSize: 11)
