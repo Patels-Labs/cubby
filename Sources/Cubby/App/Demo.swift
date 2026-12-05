@@ -4,8 +4,9 @@ import AppKit
 /// temporary folder and start no clipboard watcher, hotkey, menu bar item, timers or updater, so they can run next to
 /// the real Cubby without touching its history.
 ///
-/// `--demo` (drawer), `--demo-hover` (drawer, second card hovered), `--demo-colors` (a pinboard's colour choices), `--demo-filters`, `--demo-preview` (drawer + preview), `--demo-toast`, `--demo-settings [page name]`.
-/// Add `-showDuringSharing YES` to make the drawer visible to screenshots, and `--light` for light mode.
+/// `--demo` (drawer), `--demo-hover` (drawer, second card hovered), `--demo-colors` (a pinboard's colour choices), `--demo-filters`, `--demo-preview` (drawer + preview), `--demo-secret` (preview of a secret), `--demo-rename`, `--demo-newtext`,
+/// `--demo-toast`, `--demo-settings [page name]`.
+/// Add `--backdrop` for a white window behind the drawer, `-showDuringSharing YES` to make the drawer visible to screenshots, and `--light` for light mode.
 enum Demo {
     static let isOn = CommandLine.arguments.contains { $0.hasPrefix("--demo") }
     static let dir = FileManager.default.temporaryDirectory.appending(path: "cubby-demo-\(ProcessInfo.processInfo.processIdentifier)")
@@ -13,8 +14,11 @@ enum Demo {
     static func launch(_ args: [String]) {
         func after(_ flag: String) -> String? { args.firstIndex(of: flag).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } }
         seed(Store.shared)
+        if args.contains("--backdrop") { backdrop() }
         if args.contains("--demo-settings") {
             SettingsWindow.shared.show(pane: after("--demo-settings"))
+        } else if args.contains("--demo-newtext") {
+            NewTextWindow.shared.show()
         } else if args.contains("--demo-toast") {
             Toast.shared.show("Deleted 2 clips", action: ("Undo", {}), in: NSScreen.main!.visibleFrame.insetBy(dx: 400, dy: 100))
         } else {
@@ -28,10 +32,28 @@ enum Demo {
             if args.contains("--demo-hover") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { PanelController.shared.demoHover() }
             }
+            if args.contains("--demo-rename") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { PanelController.shared.demoRename() }
+            }
+            if args.contains("--demo-secret") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { PanelController.shared.demoSecret() }
+            }
             if args.contains("--demo-preview") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { PanelController.shared.demoPreview() }
             }
         }
+    }
+
+    /// `--backdrop`: a plain white window behind the drawer, to check the glass over a light app.
+    private static var backdropWindow: NSWindow?
+    private static func backdrop() {
+        let f = NSScreen.main!.visibleFrame
+        let w = NSWindow(contentRect: NSRect(x: f.maxX - 900, y: f.minY, width: 900, height: f.height), styleMask: [.borderless],
+                         backing: .buffered, defer: false)
+        w.backgroundColor = .white
+        w.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue - 1)
+        w.orderFrontRegardless()
+        backdropWindow = w
     }
 
     /// One clip of each kind, a secret, and two pinboards (one following an app).

@@ -129,6 +129,13 @@ final class PanelController: NSObject, NSWindowDelegate {
     /// `--demo-colors`: the first pinboard's colour choices. `--demo-filters`: the filter tray.
     func demoColors() { drawer.demoColors() }
     func demoFilters() { drawer.demoFilters() }
+    /// `--demo-rename`: renames the first clip. `--demo-secret`: previews the secret clip.
+    func demoRename() { drawer.demoRename() }
+    func demoSecret() {
+        guard let s = drawer.list.clips.first(where: \.sensitive) else { return }
+        drawer.list.select(id: s.id)
+        DispatchQueue.main.async { self.updatePreview() }
+    }
 
     private func togglePreview() { preview.isVisible ? preview.hide() : updatePreview() }
 

@@ -557,6 +557,7 @@ final class DrawerView: NSView {
         }
     }
 
+    func demoRename() { if let c = list.clips.first { list.select(id: c.id); beginRename(c) } }
     func demoColors() { if let b = pinboards.first { showColors(for: b) } }
     func demoFilters() { filter.kinds = [.link]; updateChips(); showTray(true); reload(keepSelection: false) }
 
