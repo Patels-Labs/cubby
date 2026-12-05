@@ -28,5 +28,7 @@
 	<true/>
 	<key>SUFeedURL</key>
 	<string>https://github.com/Patels-Labs/cubby/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>LjojaqkS6kNy5N8Jt4WWDCYeUaTmYGpYbiWsJR7yhdw=</string>
 </dict>
 </plist>
