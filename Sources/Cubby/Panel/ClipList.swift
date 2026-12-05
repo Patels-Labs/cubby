@@ -73,12 +73,12 @@ final class ClipList: NSScrollView, NSTableViewDataSource, NSTableViewDelegate, 
         let isLiveInsert = keepSelection && newTop != nil && !shownIDs.contains(newTop!) && !shownIDs.isEmpty
         shownIDs = clips.map(\.id)
         table.reloadData()
-        if isLiveInsert, let r = row(of: newTop!), let cell = table.view(atColumn: 0, row: r, makeIfNecessary: false) {
-            cell.wantsLayer = true
-            let fade = CABasicAnimation(keyPath: "opacity"); fade.fromValue = 0; fade.toValue = 1
-            let drop = CASpringAnimation(keyPath: "transform.translation.y"); drop.fromValue = -16; drop.toValue = 0
-            drop.stiffness = 400; drop.damping = 30
-            for a in [fade, drop] as [CABasicAnimation] { a.duration = 0.35; cell.layer?.add(a, forKey: a.keyPath) }
+        if isLiveInsert, let r = row(of: newTop!), let cell = table.view(atColumn: 0, row: r, makeIfNecessary: false) as? CardCell {
+            // A capture arriving while the drawer is open springs in from just above (motion.bouncy).
+            cell.card.springIn(from: 0.94, dy: 0, motion: .bouncy)
+            let fade = Motion.quick.animation("opacity")
+            fade.fromValue = 0
+            cell.card.layer?.add(fade, forKey: "fadeIn")
         }
         let kept = IndexSet(rows.indices.filter { if case .clip(let c, _) = rows[$0] { keep.contains(c.id) } else { false } })
         if !kept.isEmpty {
@@ -93,6 +93,14 @@ final class ClipList: NSScrollView, NSTableViewDataSource, NSTableViewDelegate, 
         guard let r = row(of: id) else { return }
         table.selectRowIndexes([r], byExtendingSelection: false)
         table.scrollRowToVisible(r)
+    }
+
+    /// The glint across these clips' cards, when an action on them commits (Copy).
+    func glint(_ ids: [Int64]) {
+        for id in ids {
+            guard let r = row(of: id), let cell = table.view(atColumn: 0, row: r, makeIfNecessary: false) as? CardCell else { continue }
+            cell.card.glint(cornerRadius: Theme.cardRadius)
+        }
     }
 
     func row(of id: Int64) -> Int? { rows.firstIndex { if case .clip(let c, _) = $0 { c.id == id } else { false } } }
@@ -218,6 +226,9 @@ final class ClipList: NSScrollView, NSTableViewDataSource, NSTableViewDelegate, 
     }
 
     override func mouseExited(with event: NSEvent) { hoverRow = -1; refreshStates() }
+
+    /// `--demo-hover`: shows a card's hover chrome without moving the pointer.
+    func demoHover(row: Int) { hoverRow = row; refreshStates() }
 }
 
 /// Table that hands printable keys to search and Esc to the drawer, but keeps arrows for itself.
@@ -310,7 +321,15 @@ final class CardView: NSView {
     static let maxTextLines = 4
 
     var isSelected = false { didSet { if isSelected != oldValue { needsDisplay = true } } }
-    var isHovered = false { didSet { if isHovered != oldValue { needsDisplay = true; actions.isHidden = !isHovered; quick.isHidden = isHovered || quickKey == nil } } }
+    var isHovered = false { didSet { if isHovered != oldValue { needsDisplay = true; showActions(isHovered); quick.isHidden = isHovered || quickKey == nil } } }
+
+    /// The hover chrome: one glass capsule whose buttons spring in one after another (delay.stagger).
+    private func showActions(_ on: Bool) {
+        actions.isHidden = !on
+        guard on else { return }
+        actions.springIn(from: 0.9, dy: 0, motion: .bouncy)
+        for (i, b) in actionStack.arrangedSubviews.enumerated() { b.wantsLayer = true; b.springIn(from: 0.8, dy: 0, delay: 0.02 * Double(i + 1)) }
+    }
     /// Secrets are blurred until revealed (hover, or ⌥ held while selected).
     var isRevealed = false { didSet { if isRevealed != oldValue { applyBlur() } } }
 
@@ -347,7 +366,8 @@ final class CardView: NSView {
     private let source = NSTextField(labelWithString: "")
     private let pinTag = PinTag()
     private let quick = KeyCap("")
-    private let actions = NSStackView()
+    private let actions = GlassView(frame: NSRect(x: 0, y: 0, width: 82, height: 28), radius: 14)
+    private let actionStack = NSStackView()
     private let title = NSTextField(labelWithString: "")
     private let body = NSTextField(wrappingLabelWithString: "")
     private let media = MediaView()
@@ -375,9 +395,12 @@ final class CardView: NSView {
             b.tag = i
             b.target = self
             b.action = #selector(actionTapped(_:))
-            actions.addArrangedSubview(b)
+            actionStack.addArrangedSubview(b)
         }
-        actions.spacing = 2
+        actionStack.spacing = 2
+        actionStack.frame = actions.content.bounds.insetBy(dx: 4, dy: 3)
+        actionStack.autoresizingMask = [.width, .height]
+        actions.content.addSubview(actionStack)
         actions.isHidden = true
         for v in [appIcon, source, pinTag, quick, actions, title, body, media, metric] { addSubview(v) }
     }
@@ -428,8 +451,8 @@ final class CardView: NSView {
         let p = Self.pad, w = bounds.width - 2 * p
         appIcon.frame = CGRect(x: p, y: p + 1, width: 16, height: 16)
         let qs = quick.fittingSize
-        quick.frame = CGRect(x: bounds.width - p - qs.width, y: p, width: qs.width, height: 17)
-        actions.frame = CGRect(x: bounds.width - p - 70, y: p - 3, width: 70, height: 22)
+        quick.frame = CGRect(x: bounds.width - p - qs.width, y: p, width: qs.width, height: 18)
+        actions.frame = CGRect(x: bounds.width - p - 78, y: p - 6, width: 82, height: 28)
         let ts = pinTag.fittingSize
         let tagRight = bounds.width - p - (quickKey == nil ? 0 : qs.width + 6)
         pinTag.frame = CGRect(x: tagRight - ts.width, y: p, width: ts.width, height: 17)
@@ -472,9 +495,11 @@ final class CardView: NSView {
 
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
+        // surface.card: one quiet fill. Hover lifts it a little (motion.snap); the selection is an ink edge.
         layer?.backgroundColor = (isHovered || isSelected ? Theme.cardHover : Theme.cardFill).cgColor
-        layer?.borderWidth = isSelected ? 2 : 0
+        layer?.borderWidth = isSelected ? 1.5 : 0
         layer?.borderColor = Ink.ink.cgColor
+        layer?.add(Motion.snap.animation("backgroundColor"), forKey: "hover")
     }
 
     // MARK: sizing (shared by layout and the table's row heights)

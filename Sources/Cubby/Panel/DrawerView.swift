@@ -36,21 +36,18 @@ final class DrawerView: NSView {
 
     override init(frame: NSRect) {
         super.init(frame: frame)
-        wantsLayer = true
-        layer?.cornerRadius = Theme.radius
-        layer?.cornerCurve = .continuous
-        layer?.shadowColor = NSColor.black.cgColor
-        layer?.shadowOpacity = 0.3
-        layer?.shadowRadius = 20
-        layer?.shadowOffset = CGSize(width: -2, height: -4)
+        wantsLayer = true // the controller slides this layer in and out
 
-        let glass = Self.makeGlass()
-        let railBG = RailBackground()
+        // One sheet of glass. The rail sits on the clear glass; the page beside it (title, search, clips) is frosted
+        // further so it reads as the solid part, with no divider between them (design system §7, Settings window).
+        let glass = GlassView(frame: .zero, radius: Theme.radius, tint: NSColor.windowBackgroundColor.withAlphaComponent(0.2))
+        glass.autoresizingMask = [.width, .height]
+        let page = PageBackground()
         rail.orientation = .vertical
-        rail.spacing = 8
+        rail.spacing = 6
         rail.alignment = .centerX
 
-        titleLabel.font = .systemFont(ofSize: 17, weight: .bold)
+        titleLabel.font = .systemFont(ofSize: 17, weight: .semibold)
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         countLabel.font = .systemFont(ofSize: 12)
@@ -71,18 +68,25 @@ final class DrawerView: NSView {
         gear.target = self
         gear.action = #selector(gearClicked)
         tray.isHidden = true
-        for v in [glass, railBG, rail, gear, titleRow, search, tray, list, hints, empty] {
+        addSubview(glass)
+        glass.content.addSubview(lensHost)
+        lensHost.addSubview(lens)
+        lens.wantsLayer = true
+        Lens.style(lens.layer!, radius: 10)
+        lens.isHidden = true
+        for v in [page, rail, gear, titleRow, search, tray, list, hints, empty] {
             v.translatesAutoresizingMaskIntoConstraints = false
-            addSubview(v)
+            glass.content.addSubview(v)
         }
+        lensHost.translatesAutoresizingMaskIntoConstraints = false
         let p = Theme.padding, railW = Theme.railWidth
         NSLayoutConstraint.activate([
-            glass.leadingAnchor.constraint(equalTo: leadingAnchor), glass.trailingAnchor.constraint(equalTo: trailingAnchor),
-            glass.topAnchor.constraint(equalTo: topAnchor), glass.bottomAnchor.constraint(equalTo: bottomAnchor),
-            railBG.leadingAnchor.constraint(equalTo: leadingAnchor), railBG.topAnchor.constraint(equalTo: topAnchor),
-            railBG.bottomAnchor.constraint(equalTo: bottomAnchor), railBG.widthAnchor.constraint(equalToConstant: railW),
-            rail.centerXAnchor.constraint(equalTo: railBG.centerXAnchor), rail.topAnchor.constraint(equalTo: topAnchor, constant: 16),
-            gear.centerXAnchor.constraint(equalTo: railBG.centerXAnchor), gear.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+            lensHost.leadingAnchor.constraint(equalTo: leadingAnchor), lensHost.trailingAnchor.constraint(equalTo: trailingAnchor),
+            lensHost.topAnchor.constraint(equalTo: topAnchor), lensHost.bottomAnchor.constraint(equalTo: bottomAnchor),
+            page.leadingAnchor.constraint(equalTo: leadingAnchor, constant: railW), page.trailingAnchor.constraint(equalTo: trailingAnchor),
+            page.topAnchor.constraint(equalTo: topAnchor), page.bottomAnchor.constraint(equalTo: bottomAnchor),
+            rail.centerXAnchor.constraint(equalTo: leadingAnchor, constant: railW / 2), rail.topAnchor.constraint(equalTo: topAnchor, constant: 14),
+            gear.centerXAnchor.constraint(equalTo: rail.centerXAnchor), gear.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
 
             titleRow.leadingAnchor.constraint(equalTo: leadingAnchor, constant: railW + p + 2),
             titleRow.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -p + 4),
@@ -144,7 +148,46 @@ final class DrawerView: NSView {
 
     override func layout() {
         super.layout()
-        layer?.shadowPath = CGPath(roundedRect: bounds, cornerWidth: Theme.radius, cornerHeight: Theme.radius, transform: nil)
+        placeLens(animated: false)
+    }
+
+    // MARK: the rail's lens
+
+    private let lensHost = NSView()  // under the rail buttons, over the glass
+    private let lens = NSView()
+    private var lensTarget: ListID?
+
+    /// The lens sits under the selected rail entry and glides to a new one (motion.glide), stretching up to 8% along
+    /// its travel. Reduce Motion: it fades across instead.
+    private func placeLens(animated: Bool) {
+        guard let button = railButtons.first(where: { $0.0 == current })?.1, button.superview != nil else { lens.isHidden = true; return }
+        let target = button.convert(button.bounds, to: lensHost)
+        let from = lens.layer?.presentation()?.frame ?? lens.frame
+        let moving = animated && !lens.isHidden && from.origin != target.origin && lensTarget != current
+        lensTarget = current
+        lens.isHidden = false
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        lens.frame = target
+        CATransaction.commit()
+        guard moving, let l = lens.layer else { return }
+        if Motion.reduced {
+            let f = CABasicAnimation(keyPath: "opacity")
+            f.fromValue = 0
+            f.duration = 0.15
+            l.add(f, forKey: "fade")
+            return
+        }
+        let slide = Motion.glide.animation("position")
+        slide.fromValue = NSValue(point: from.origin)
+        slide.toValue = NSValue(point: target.origin)
+        l.add(slide, forKey: "glide")
+        let stretch = CAKeyframeAnimation(keyPath: "bounds.size.height")
+        stretch.values = [from.height, target.height * 1.08, target.height]
+        stretch.keyTimes = [0, 0.35, 1]
+        stretch.duration = Motion.glide.spec.duration
+        stretch.timingFunctions = [CAMediaTimingFunction(name: .easeOut), CAMediaTimingFunction(name: .easeInEaseOut)]
+        l.add(stretch, forKey: "stretch")
     }
 
     /// The drawer's frame on screen (for the toast), valid even while hidden.
@@ -174,6 +217,7 @@ final class DrawerView: NSView {
 
     func resetForShow(frontApp: String? = nil) {
         self.frontApp = frontApp
+        dismissColors()
         current = frontApp.flatMap(store.board(forApp:)).map { .board($0) } ?? .history
         endEditing(commit: true)
         search.field.stringValue = ""
@@ -193,9 +237,11 @@ final class DrawerView: NSView {
             if boards.contains(where: { $0.id == id }) { boardID = id } else { current = .history }
         }
         for (lid, b) in railButtons { b.selected = lid == current }
+        layoutSubtreeIfNeeded()
+        placeLens(animated: true)
 
         let shown = store.search(query, filter: filter, board: boardID)
-        filterButton.contentTintColor = filter.isEmpty ? .secondaryLabelColor : Ink.ink
+        filterButton.contentTintColor = filter.isEmpty ? .secondaryLabelColor : Ink.adaptive
         if !tray.isHidden { tray.update(filter, apps: store.topApps()) }
         let name = boardID.flatMap { id in boards.first { $0.id == id }?.name } ?? "History"
         titleLabel.stringValue = name
@@ -228,7 +274,7 @@ final class DrawerView: NSView {
         for (id, b) in railButtons {
             b.onClick = { [weak self] in self?.select(id) }
             rail.addArrangedSubview(b)
-            if id == .history { rail.addArrangedSubview(RailDivider()) }
+            if id == .history { rail.setCustomSpacing(14, after: b) } // space, not a line, sets History apart
         }
         let add = RailButton(symbol: "plus", tip: "New Pinboard (⇧⌘N)", isAdd: true)
         add.onClick = { [weak self] in self?.newPinboard(pinning: []) }
@@ -295,6 +341,7 @@ final class DrawerView: NSView {
 
     private func copy(_ clips: [Clip]) {
         guard !clips.isEmpty, PasteboardWriter.write(clips, plain: false, store: store) else { return }
+        list.glint(clips.map(\.id))
         toast(clips.count == 1 ? "Copied" : "Copied \(clips.count) clips")
     }
 
@@ -401,9 +448,7 @@ final class DrawerView: NSView {
         m.addItem(pin)
         if clips.count == 1 { m.addItem(ActionItem("Rename…") { [weak self] in self?.beginRename(clips[0]) }) }
         let allSecret = clips.allSatisfy(\.sensitive)
-        let secret = ActionItem(allSecret ? "Mark as Not Secret" : "Mark as Secret") { [weak self] in self?.markSecret(clips, !allSecret) }
-        secret.image = NSImage(systemSymbolName: allSecret ? "lock.open" : "lock", accessibilityDescription: nil)
-        m.addItem(secret)
+        m.addItem(ActionItem(allSecret ? "Mark as Not Secret" : "Mark as Secret") { [weak self] in self?.markSecret(clips, !allSecret) })
         m.addItem(.separator())
         m.addItem(ActionItem("Delete", key: "\u{8}", mods: []) { [weak self] in self?.delete(clips) })
         return m
@@ -413,7 +458,6 @@ final class DrawerView: NSView {
         let m = NSMenu()
         for b in pinboards {
             let item = ActionItem(b.name) { [weak self] in self?.pin(clips, to: b) }
-            item.image = Self.dot(b.color)
             item.state = clips.allSatisfy { $0.pinboard?.id == b.id } ? .on : .off
             m.addItem(item)
         }
@@ -426,15 +470,7 @@ final class DrawerView: NSView {
     private func boardMenu(_ b: Pinboard) -> NSMenu {
         let m = NSMenu()
         m.addItem(ActionItem("Rename…") { [weak self] in self?.select(.board(b.id)); self?.beginRenameBoard(b) })
-        let color = NSMenuItem(title: "Color", action: nil, keyEquivalent: "")
-        color.submenu = NSMenu()
-        for rgb in Store.swatches {
-            let item = ActionItem("") { [weak self] in self?.store.recolorPinboard(b.id, rgb: rgb); self?.reload(keepSelection: true) }
-            item.image = Self.dot(NSColor(rgb: rgb), size: 14)
-            item.state = rgb == b.rgb ? .on : .off
-            color.submenu?.addItem(item)
-        }
-        m.addItem(color)
+        m.addItem(ActionItem("Color…") { [weak self] in self?.showColors(for: b) })
         m.addItem(followMenu(b))
         m.addItem(ActionItem("Move Up") { [weak self] in self?.store.movePinboard(b.id, by: -1); self?.reload(keepSelection: true) })
         m.addItem(ActionItem("Move Down") { [weak self] in self?.store.movePinboard(b.id, by: 1); self?.reload(keepSelection: true) })
@@ -460,7 +496,6 @@ final class DrawerView: NSView {
                 self.reload(keepSelection: true)
                 self.toast(bound ? "\(b.name) no longer follows \(AppInfo.name(id))" : "\(b.name) opens for \(AppInfo.name(id))")
             }
-            i.image = AppInfo.icon(id, size: 16)
             i.state = bound ? .on : .off
             return i
         }
@@ -497,12 +532,43 @@ final class DrawerView: NSView {
         m.popUp(positioning: nil, at: NSPoint(x: 0, y: moreButton.bounds.height + 4), in: moreButton)
     }
 
-    private static func dot(_ c: NSColor, size: CGFloat = 10) -> NSImage {
-        NSImage(size: NSSize(width: size, height: size), flipped: false) { r in
-            c.setFill()
-            NSBezierPath(ovalIn: r.insetBy(dx: 0.5, dy: 0.5)).fill()
-            return true
+    // MARK: pinboard colour
+
+    private var swatchBar: SwatchBar?
+    private var swatchMonitor: Any?
+
+    /// The colour choices spring out of the pinboard's rail tile (scale.appear, motion.bouncy).
+    private func showColors(for b: Pinboard) {
+        dismissColors()
+        guard let tile = railButtons.first(where: { $0.0 == .board(b.id) })?.1 else { return }
+        let bar = SwatchBar(colors: Store.swatches, current: b.rgb) { [weak self] rgb in
+            self?.store.recolorPinboard(b.id, rgb: rgb)
+            self?.reload(keepSelection: true)
+            self?.dismissColors()
         }
+        let r = tile.convert(tile.bounds, to: self)
+        bar.setFrameOrigin(NSPoint(x: r.maxX + 6, y: r.midY - bar.frame.height / 2))
+        addSubview(bar)
+        bar.springIn(from: 0.94, dx: -10, dy: 0, motion: .bouncy)
+        swatchBar = bar
+        swatchMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] e in
+            if let bar = self?.swatchBar, !bar.bounds.contains(bar.convert(e.locationInWindow, from: nil)) { self?.dismissColors() }
+            return e
+        }
+    }
+
+    func demoColors() { if let b = pinboards.first { showColors(for: b) } }
+    func demoFilters() { filter.kinds = [.link]; updateChips(); showTray(true); reload(keepSelection: false) }
+
+    /// Esc closes the colour choices first. Returns whether there was something to close.
+    @discardableResult func dismissColors() -> Bool {
+        if let m = swatchMonitor { NSEvent.removeMonitor(m) }
+        swatchMonitor = nil
+        guard let bar = swatchBar else { return false }
+        swatchBar = nil
+        bar.springOut(to: 0.97)
+        NSAnimationContext.runAnimationGroup({ $0.duration = Motion.quick.spec.duration; bar.animator().alphaValue = 0 }) { bar.removeFromSuperview() }
+        return true
     }
 
     // MARK: pinboards + inline rename
@@ -516,7 +582,7 @@ final class DrawerView: NSView {
 
     private func beginRenameBoard(_ b: Pinboard) {
         let r = titleLabel.convert(titleLabel.bounds, to: self)
-        let frame = NSRect(x: r.minX - 3, y: r.midY - 13, width: bounds.width - r.minX - 90, height: 26)
+        let frame = NSRect(x: r.minX - 10, y: r.midY - 15, width: bounds.width - r.minX - 80, height: 30)
         beginEditing(frame: frame, text: b.name, placeholder: "Pinboard name", font: titleLabel.font!) { [weak self] name in
             guard let self, let name else { return }
             self.store.renamePinboard(b.id, to: name)
@@ -528,7 +594,7 @@ final class DrawerView: NSView {
         guard let row = list.row(of: c.id) else { return }
         list.table.scrollRowToVisible(row)
         let r = list.table.convert(list.table.rect(ofRow: row), to: self)
-        let frame = NSRect(x: r.minX + 20, y: r.maxY - Theme.cardGap - CardView.bodyTop - 21, width: r.width - 40, height: 24)
+        let frame = NSRect(x: r.minX + 18, y: r.maxY - Theme.cardGap - CardView.bodyTop - 23, width: r.width - 36, height: 28) // inside the card
         beginEditing(frame: frame, text: c.customTitle ?? "", placeholder: "Name this clip", font: CardView.titleFont) { [weak self] title in
             guard let self, let title else { return }
             self.store.rename(c.id, to: title)
@@ -556,12 +622,6 @@ final class DrawerView: NSView {
     }
 
     private func endEditing(commit: Bool) { editor?.finish(commit: commit) }
-
-    private static func makeGlass() -> NSView {
-        let g = NSGlassEffectView()
-        g.cornerRadius = Theme.radius
-        return g
-    }
 }
 
 /// Menu item that runs a closure.
@@ -577,20 +637,32 @@ final class ActionItem: NSMenuItem {
     @objc private func fire() { handler() }
 }
 
-/// Text field laid over a card title or the pinboard name. ↩ or clicking away commits, Esc cancels.
+/// Text field laid over a card title or the pinboard name: a quiet capsule, no bezel or focus ring.
+/// ↩ or clicking away commits, Esc cancels.
 final class InlineEditor: NSTextField, NSTextFieldDelegate {
+    override class var cellClass: AnyClass? { get { CenteredFieldCell.self } set {} }
     var onDone: (String?) -> Void = { _ in }
     private var finished = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
         isBezeled = false
-        drawsBackground = true
-        backgroundColor = .textBackgroundColor
-        focusRingType = .exterior
+        drawsBackground = false
+        focusRingType = .none
         wantsLayer = true
-        layer?.cornerRadius = 6
+        layer?.cornerRadius = frame.height / 2
+        layer?.borderWidth = 0.5
         delegate = self
+        viewDidChangeEffectiveAppearance()
+    }
+
+    // Opaque, so the card text under it doesn't show through while you type.
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+            layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.15).cgColor
+        }
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -613,46 +685,40 @@ final class InlineEditor: NSTextField, NSTextFieldDelegate {
     func controlTextDidEndEditing(_ obj: Notification) { finish(commit: true) }
 }
 
-/// Slightly darker strip behind the rail, rounded on the drawer's left corners only.
-final class RailBackground: NSView {
+/// The page beside the rail: frostier than the clear glass the rail sits on, rounded on the drawer's right corners.
+final class PageBackground: NSView {
     override init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
         layer?.cornerRadius = Theme.radius
         layer?.cornerCurve = .continuous
-        layer?.maskedCorners = [.layerMinXMinYCorner, .layerMinXMaxYCorner]
+        layer?.maskedCorners = [.layerMaxXMinYCorner, .layerMaxXMaxYCorner]
     }
     required init?(coder: NSCoder) { fatalError() }
     override var wantsUpdateLayer: Bool { true }
-    override func updateLayer() { layer?.backgroundColor = Theme.railFill.cgColor }
-}
-
-final class RailDivider: NSView {
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        wantsLayer = true
-        widthAnchor.constraint(equalToConstant: 22).isActive = true
-        heightAnchor.constraint(equalToConstant: 1).isActive = true
-    }
-    required init?(coder: NSCoder) { fatalError() }
-    override var wantsUpdateLayer: Bool { true }
-    override func updateLayer() { layer?.backgroundColor = Theme.hairline.cgColor }
+    override func updateLayer() { layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.45).cgColor }
 }
 
 /// A rail entry: History (symbol), a pinboard (colour tile with its initial, and a drop target for cards), or "+".
 final class RailButton: NSView {
     var onClick: () -> Void = {}
     var onDrop: (([Int64]) -> Void)? { didSet { registerForDraggedTypes(onDrop == nil ? [] : [ClipList.clipType]) } }
-    var selected = false { didSet { needsDisplay = true } }
-    private var hover = false { didSet { needsDisplay = true } }
+    var selected = false { didSet { if selected != oldValue { needsDisplay = true; tint() } } }
+    private var hover = false { didSet { if hover != oldValue { needsDisplay = true } } }
+    private let glyph = NSImageView()
+    private var isAdd = false
+
+    /// The selected glyph takes ink; that is the lens's only colour.
+    private func tint() { glyph.contentTintColor = isAdd ? .tertiaryLabelColor : selected ? Ink.adaptive : .secondaryLabelColor }
 
     init(symbol: String, tip: String, isAdd: Bool = false) {
         super.init(frame: .zero)
         setup(tip: tip)
-        let i = NSImageView(image: NSImage(systemSymbolName: symbol, accessibilityDescription: tip)!)
-        i.symbolConfiguration = .init(pointSize: isAdd ? 13 : 15, weight: .medium)
-        i.contentTintColor = isAdd ? .tertiaryLabelColor : .labelColor
-        center(i)
+        glyph.image = NSImage(systemSymbolName: symbol, accessibilityDescription: tip)
+        glyph.symbolConfiguration = .init(pointSize: isAdd ? 13 : 15, weight: .medium)
+        self.isAdd = isAdd
+        center(glyph)
+        tint()
     }
 
     init(board: Pinboard) {
@@ -707,12 +773,25 @@ final class RailButton: NSView {
 
     override func mouseEntered(with event: NSEvent) { hover = true }
     override func mouseExited(with event: NSEvent) { hover = false }
-    override func mouseUp(with event: NSEvent) { onClick() }
+    // Selects on mouse down, as native sidebars do. ⌃-click still opens the pinboard's menu.
+    override func mouseDown(with event: NSEvent) {
+        if event.modifierFlags.contains(.control) { return super.mouseDown(with: event) }
+        onClick()
+    }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
-        layer?.backgroundColor = selected || hover ? Theme.chipFill.cgColor : .clear
-        layer?.borderWidth = hover && dragging ? 2 : 0
+        // Hover is a 6% fill; the selected entry has the lens under it instead (owned by the drawer).
+        layer?.backgroundColor = hover && !selected ? Theme.chipFill.cgColor : .clear
+        layer?.borderWidth = dragging ? 1.5 : 0
         layer?.borderColor = Ink.ink.cgColor
+        animateHover()
+    }
+
+    private func animateHover() {
+        guard let l = layer else { return }
+        let a = Motion.snap.animation("backgroundColor")
+        l.add(a, forKey: "hover")
     }
 
     // Drag a card onto a pinboard tile to pin it.

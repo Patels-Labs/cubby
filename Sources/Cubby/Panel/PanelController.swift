@@ -72,22 +72,23 @@ final class PanelController: NSObject, NSWindowDelegate {
         let front = NSWorkspace.shared.frontmostApplication // still the app you were in: the panel never activates us
         drawer.resetForShow(frontApp: front?.bundleIdentifier == Bundle.main.bundleIdentifier ? nil : front?.bundleIdentifier)
 
+        // Slides in from the screen edge on motion.smooth, starting from wherever a closing slide had got to.
+        // Reduce Motion: a cross-fade in place.
         let layer = drawer.layer!
+        let fromX = layer.presentation()?.value(forKeyPath: "transform.translation.x") as? CGFloat ?? offscreenX
+        let fromOpacity = layer.animation(forKey: "opacity") == nil ? 0 : layer.presentation()?.opacity ?? 0
         layer.removeAllAnimations()
         layer.transform = CATransform3DIdentity
         layer.opacity = 1
-        let slide = CASpringAnimation(keyPath: "transform.translation.x")
-        slide.fromValue = offscreenX
-        slide.toValue = 0
-        slide.mass = 1
-        slide.stiffness = 520
-        slide.damping = 42
-        slide.duration = slide.settlingDuration
-        let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = 0
+        if !Motion.reduced {
+            let slide = Motion.smooth.animation("transform.translation.x")
+            slide.fromValue = layer.animation(forKey: "transform.translation.x") == nil && fromX == 0 ? offscreenX : fromX
+            slide.toValue = 0
+            layer.add(slide, forKey: "slide")
+        }
+        let fade = Motion.quick.animation("opacity")
+        fade.fromValue = fromOpacity
         fade.toValue = 1
-        fade.duration = 0.12
-        layer.add(slide, forKey: "slide")
         layer.add(fade, forKey: "fade")
         // Keeps "4m" / "Today" honest while the drawer stays open.
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.drawer.reload(keepSelection: true) }
@@ -116,10 +117,18 @@ final class PanelController: NSObject, NSWindowDelegate {
     }
 
     /// Esc closes the preview first, then the drawer.
-    private func escape() { preview.isVisible ? preview.hide() : hide() }
+    private func escape() {
+        if drawer.dismissColors() { return }
+        preview.isVisible ? preview.hide() : hide()
+    }
 
     /// `--demo-preview`: opens the preview on the selected clip.
     func demoPreview() { updatePreview() }
+    /// `--demo-hover`: hovers the second card.
+    func demoHover() { drawer.list.demoHover(row: 2) }
+    /// `--demo-colors`: the first pinboard's colour choices. `--demo-filters`: the filter tray.
+    func demoColors() { drawer.demoColors() }
+    func demoFilters() { drawer.demoFilters() }
 
     private func togglePreview() { preview.isVisible ? preview.hide() : updatePreview() }
 
@@ -141,15 +150,16 @@ final class PanelController: NSObject, NSWindowDelegate {
             layer.removeAllAnimations()
             done()
         }
+        // Back into the edge it came from (motion.quick, as dismissals are). Reduce Motion: fade only.
         let slide = CABasicAnimation(keyPath: "transform.translation.x")
-        slide.fromValue = 0
-        slide.toValue = offscreenX
+        slide.fromValue = layer.presentation()?.value(forKeyPath: "transform.translation.x") ?? 0
+        slide.toValue = Motion.reduced ? 0 : offscreenX
         let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = 1
+        fade.fromValue = layer.presentation()?.opacity ?? 1
         fade.toValue = 0
         for a in [slide, fade] {
-            a.duration = 0.14
-            a.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            a.duration = 0.16
+            a.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0, 1, 1)
             a.fillMode = .forwards
             a.isRemovedOnCompletion = false
             layer.add(a, forKey: a.keyPath)

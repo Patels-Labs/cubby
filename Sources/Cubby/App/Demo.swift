@@ -4,7 +4,7 @@ import AppKit
 /// temporary folder and start no clipboard watcher, hotkey, menu bar item, timers or updater, so they can run next to
 /// the real Cubby without touching its history.
 ///
-/// `--demo` (drawer), `--demo-preview` (drawer + preview), `--demo-toast`, `--demo-settings [page name]`.
+/// `--demo` (drawer), `--demo-hover` (drawer, second card hovered), `--demo-colors` (a pinboard's colour choices), `--demo-filters`, `--demo-preview` (drawer + preview), `--demo-toast`, `--demo-settings [page name]`.
 /// Add `-showDuringSharing YES` to make the drawer visible to screenshots, and `--light` for light mode.
 enum Demo {
     static let isOn = CommandLine.arguments.contains { $0.hasPrefix("--demo") }
@@ -19,6 +19,15 @@ enum Demo {
             Toast.shared.show("Deleted 2 clips", action: ("Undo", {}), in: NSScreen.main!.visibleFrame.insetBy(dx: 400, dy: 100))
         } else {
             PanelController.shared.show()
+            if args.contains("--demo-colors") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { PanelController.shared.demoColors() }
+            }
+            if args.contains("--demo-filters") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { PanelController.shared.demoFilters() }
+            }
+            if args.contains("--demo-hover") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { PanelController.shared.demoHover() }
+            }
             if args.contains("--demo-preview") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { PanelController.shared.demoPreview() }
             }

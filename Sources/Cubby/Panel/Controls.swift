@@ -1,6 +1,6 @@
 import AppKit
 
-/// Always-visible search capsule (full width of the drawer column).
+/// Always-visible search capsule (full width of the drawer column): a quiet 8% fill, no bezel and no focus ring.
 final class SearchField: NSView, NSTextFieldDelegate {
     let field = FocusField()
     var onEscapeWhenEmpty: () -> Void = {}
@@ -12,7 +12,7 @@ final class SearchField: NSView, NSTextFieldDelegate {
     init() {
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.cornerRadius = 15
+        layer?.cornerRadius = 15 // capsule: 30 pt tall
         layer?.cornerCurve = .continuous
         let icon = NSImageView(image: NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)!)
         icon.contentTintColor = .secondaryLabelColor
@@ -23,7 +23,6 @@ final class SearchField: NSView, NSTextFieldDelegate {
         field.focusRingType = .none
         field.font = .systemFont(ofSize: 13)
         field.delegate = self
-        field.onFocus = { [weak self] in self?.setFocused(true) }
         chips.spacing = 4
         let stack = NSStackView(views: [icon, chips, field])
         stack.spacing = 6
@@ -42,12 +41,6 @@ final class SearchField: NSView, NSTextFieldDelegate {
     override func updateLayer() { layer?.backgroundColor = Theme.fieldFill.cgColor }
     override var wantsUpdateLayer: Bool { true }
 
-    func setFocused(_ on: Bool) {
-        layer?.borderWidth = on ? 1.5 : 0
-        layer?.borderColor = Ink.ink.withAlphaComponent(0.7).cgColor
-    }
-
-    func controlTextDidEndEditing(_ obj: Notification) { setFocused(false) }
     func controlTextDidChange(_ obj: Notification) { onChange(field.stringValue) }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
@@ -68,10 +61,10 @@ final class SearchField: NSView, NSTextFieldDelegate {
             let b = FirstMouseButton(title: item.title + "  ×", target: nil, action: nil)
             b.isBordered = false
             b.font = .systemFont(ofSize: 11, weight: .semibold)
-            b.contentTintColor = Ink.ink
+            b.contentTintColor = Ink.adaptive
             b.wantsLayer = true
             b.layer?.cornerRadius = 9
-            b.layer?.backgroundColor = Ink.ink.withAlphaComponent(0.16).cgColor
+            b.layer?.backgroundColor = Ink.ink.withAlphaComponent(0.18).cgColor
             b.heightAnchor.constraint(equalToConstant: 18).isActive = true
             b.widthAnchor.constraint(equalToConstant: b.fittingSize.width + 10).isActive = true
             let remove = item.remove
@@ -133,7 +126,11 @@ final class IconButton: NSButton {
     override func mouseEntered(with event: NSEvent) { hover = true }
     override func mouseExited(with event: NSEvent) { hover = false }
     override var wantsUpdateLayer: Bool { true }
-    override func updateLayer() { layer?.backgroundColor = hover ? Theme.chipFill.cgColor : .clear }
+    override func updateLayer() {
+        layer?.backgroundColor = hover ? Theme.chipFill.cgColor : .clear
+        layer?.add(Motion.snap.animation("backgroundColor"), forKey: "hover") // fades from wherever it was
+    }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 /// Keycap hints for the current context, plus a trailing status label.
@@ -167,7 +164,7 @@ final class HintBar: NSStackView {
     }
 }
 
-/// A small rounded keycap ("⌘1", "↩", "Esc").
+/// A bare keycap ("⌘1", "↩", "Esc"): radius.xs, a 9% fill and a 0.5 pt edge, never inside another box.
 final class KeyCap: NSView {
     private let label = NSTextField(labelWithString: "")
 
@@ -176,16 +173,17 @@ final class KeyCap: NSView {
     init(_ key: String) {
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.cornerRadius = 4
-        layer?.borderWidth = 1
+        layer?.cornerRadius = 6
+        layer?.cornerCurve = .continuous
+        layer?.borderWidth = 0.5
         label.stringValue = key
         label.font = .systemFont(ofSize: 10, weight: .semibold)
         label.textColor = .secondaryLabelColor
         label.translatesAutoresizingMaskIntoConstraints = false
         addSubview(label)
         NSLayoutConstraint.activate([
-            heightAnchor.constraint(equalToConstant: 17),
-            widthAnchor.constraint(greaterThanOrEqualToConstant: 19),
+            heightAnchor.constraint(equalToConstant: 18),
+            widthAnchor.constraint(greaterThanOrEqualToConstant: 20),
             label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 5),
             label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -5),
             label.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -194,7 +192,10 @@ final class KeyCap: NSView {
 
     required init?(coder: NSCoder) { fatalError() }
     override var wantsUpdateLayer: Bool { true }
-    override func updateLayer() { layer?.borderColor = Theme.hairline.cgColor }
+    override func updateLayer() {
+        layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.09).cgColor
+        layer?.borderColor = NSColor.labelColor.withAlphaComponent(0.12).cgColor
+    }
 }
 
 /// Centred icon + title + subtitle, used for empty history, empty pinboards and no search results.
@@ -224,5 +225,75 @@ final class EmptyState: NSStackView {
         icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         title.stringValue = t
         sub.stringValue = subtitle
+    }
+}
+
+/// Text centred vertically by the font's height and inset from a capsule's round ends (a plain NSTextField draws its
+/// text at the top of its box). While typing too: the field editor goes in the same box.
+final class CenteredFieldCell: NSTextFieldCell {
+    var inset: CGFloat = 10
+
+    override func drawingRect(forBounds rect: NSRect) -> NSRect {
+        var r = super.drawingRect(forBounds: rect).insetBy(dx: inset, dy: 0)
+        guard let font else { return r }
+        let h = ceil(font.ascender - font.descender + font.leading)
+        if h < r.height { r.origin.y += ((r.height - h) / 2).rounded(); r.size.height = h }
+        return r
+    }
+
+    override func edit(withFrame rect: NSRect, in v: NSView, editor: NSText, delegate: Any?, event: NSEvent?) {
+        super.edit(withFrame: drawingRect(forBounds: rect), in: v, editor: editor, delegate: delegate, event: event)
+    }
+
+    override func select(withFrame rect: NSRect, in v: NSView, editor: NSText, delegate: Any?, start: Int, length: Int) {
+        super.select(withFrame: drawingRect(forBounds: rect), in: v, editor: editor, delegate: delegate, start: start, length: length)
+    }
+}
+
+/// A pinboard's colour choices, shown as what they look like in a small glass capsule beside its rail tile
+/// (menu item images don't render on macOS 27, so this can't be a menu). The current colour has a white centre and a ring.
+final class SwatchBar: NSView {
+    static let size: CGFloat = 18, gap: CGFloat = 6, pad: CGFloat = 9
+    private let glass: GlassView
+    private var onPick: (Int) -> Void
+
+    init(colors: [Int], current: Int, onPick: @escaping (Int) -> Void) {
+        self.onPick = onPick
+        let w = CGFloat(colors.count) * (Self.size + 6 + Self.gap) - Self.gap + 2 * Self.pad
+        let h = Self.size + 6 + 2 * Self.pad - 4
+        glass = GlassView(frame: NSRect(x: 0, y: 0, width: w, height: h), radius: h / 2)
+        super.init(frame: glass.frame)
+        wantsLayer = true
+        addSubview(glass)
+        for (i, rgb) in colors.enumerated() {
+            let s = Swatch(rgb: rgb, on: rgb == current) { [weak self] in self?.onPick(rgb) }
+            s.frame = NSRect(x: Self.pad + CGFloat(i) * (Self.size + 6 + Self.gap), y: (h - Self.size - 6) / 2, width: Self.size + 6, height: Self.size + 6)
+            glass.content.addSubview(s)
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    private final class Swatch: NSView {
+        let color: NSColor, on: Bool, pick: () -> Void
+        init(rgb: Int, on: Bool, pick: @escaping () -> Void) {
+            color = NSColor(rgb: rgb); self.on = on; self.pick = pick
+            super.init(frame: .zero)
+        }
+        required init?(coder: NSCoder) { fatalError() }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with event: NSEvent) { pick() } // acts on mouse down
+        override func draw(_ dirtyRect: NSRect) {
+            let dot = bounds.insetBy(dx: 3, dy: 3)
+            color.setFill()
+            NSBezierPath(ovalIn: dot).fill()
+            NSColor.labelColor.withAlphaComponent(0.15).setStroke()
+            let edge = NSBezierPath(ovalIn: dot.insetBy(dx: 0.25, dy: 0.25)); edge.lineWidth = 0.5; edge.stroke()
+            guard on else { return }
+            NSColor.white.setFill()
+            NSBezierPath(ovalIn: NSRect(x: bounds.midX - 3, y: bounds.midY - 3, width: 6, height: 6)).fill()
+            NSColor.labelColor.withAlphaComponent(0.55).setStroke()
+            let ring = NSBezierPath(ovalIn: bounds.insetBy(dx: 0.75, dy: 0.75)); ring.lineWidth = 1.5; ring.stroke()
+        }
     }
 }
