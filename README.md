@@ -49,6 +49,8 @@ Everything stays on your Mac. The only network requests are optional link previe
 Download the latest `Cubby-<version>.dmg` from [Releases](../../releases) and drag Cubby to Applications.
 
 Releases are signed with a Developer ID and notarized by Apple, so they open like any other app.
+
+Cubby updates itself: it checks for new versions in the background (or use **Check for Updates…** in the menu bar menu) and installs them when you say so. You can turn automatic checks off in Settings → General.
 To paste straight into the app you were using, Cubby needs **Accessibility** permission. Without it, Return copies the clip and you press ⌘V yourself.
 
 Requires macOS 14 or later.
@@ -68,7 +70,7 @@ build/Cubby.app/Contents/MacOS/Cubby --self-test
 
 `build.sh` signs with your first "Apple Development" identity when you have one. A stable signature keeps the Accessibility permission across rebuilds; without one, it signs ad hoc.
 
-Pushing a `v*` tag runs the **Build DMG** workflow, which signs, notarizes and attaches `Cubby-<version>.dmg` to a GitHub release. It needs the repository secrets `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `NOTARY_KEY_P8`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID`. Pushes to `main` build an unsigned test DMG.
+Pushing a `v*` tag runs the **Build DMG** workflow, which signs, notarizes and attaches `Cubby-<version>.dmg` to a GitHub release. It needs the repository secrets `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `NOTARY_KEY_P8`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID`. Pushes to `main` build an unsigned test DMG. It also signs the DMG for Sparkle with the `SPARKLE_PRIVATE_KEY` secret and attaches an `appcast.xml`; installed copies read the latest one from `releases/latest/download/appcast.xml`.
 
 ## Project layout
 
