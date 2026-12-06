@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en-GB" style="--ink:#F0391A;--paper:#F7E5D2;--text:#3A0F06">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cubby: clipboard history for Mac</title>
+<meta name="description" content="Keeps everything you copy on your Mac.">
+<meta name="theme-color" content="#F7E5D2">
+<link rel="icon" href="cubby.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@800;900&display=swap">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@500,700&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="cubby" data-latest>
+<header>
+  <a class="brand" href="/"><svg class="pen" viewBox="0 0 100 100" style="stroke-width:7" aria-hidden="true"><g transform="rotate(-8 50 50)"><rect x="25" y="20" width="50" height="66" rx="9"/><rect class="s" x="40" y="14" width="20" height="12" rx="4.5"/><path d="M35,42 H65 M35,54 H65 M35,66 H56"/></g></svg>Cubby</a>
+  <a class="ver" hidden></a>
+  <a class="keep" href="https://github.com/Patels-Labs/cubby">GitHub</a>
+</header>
+<main>
+  <section class="hero">
+    <h1>Go on,<br>copy something.</h1>
+    <p class="lede">Cubby keeps everything you copy in a drawer at the edge of your screen. Press <kbd>⇧⌘V</kbd> and it’s all there.</p>
+    <div class="cta"><a class="btn" href="/download">Download for Mac</a><span class="small">Free and open source. macOS 26 or later.</span></div>
+    <div class="scraps" aria-label="Things to copy">
+      <button class="scrap" data-copy="Milk, eggs, the good bread">Milk, eggs, the good bread</button>
+      <button class="scrap" data-kind="link" data-copy="https://example.com/soup?utm_source=mail&amp;fbclid=9xQ2">example.com/soup?utm_source=mail&amp;fbclid=9xQ2</button>
+      <button class="scrap" data-kind="colour" data-copy="#2F4BFF">#2F4BFF</button>
+      <button class="scrap" data-kind="secret" data-copy="481 920">Your code is 481 920</button>
+    </div>
+    <aside class="drawer" aria-label="Cubby drawer"><h2>History</h2><div class="clips" aria-live="polite"></div><p><kbd>⇧⌘V</kbd> opens and shuts it</p></aside>
+  </section>
+  <section class="list" aria-label="What it does">
+    <ul>
+      <li><svg class="pen" viewBox="0 0 100 100" aria-hidden="true"><path d="M42,58 L58,42 M49,31 L57,23 a14,14 0 0 1 20,20 L69,51 M51,69 L43,77 a14,14 0 0 1 -20,-20 L31,49"/><circle class="s" cx="80" cy="78" r="6"/></svg><h2>Links lose their trackers</h2><p>Copy a link and the tracking tags are gone before you paste it.</p></li>
+      <li><svg class="pen" viewBox="0 0 100 100" aria-hidden="true"><path d="M34,46 V34 a16,16 0 0 1 32,0 V46"/><rect class="s" x="24" y="46" width="52" height="38" rx="9"/></svg><h2>Secrets delete themselves</h2><p>Keys, card numbers and one-time codes are blurred, then gone after 10 minutes.</p></li>
+      <li><svg class="pen" viewBox="0 0 100 100" aria-hidden="true"><rect x="18" y="18" width="64" height="64" rx="9"/><path d="M50,50 V68"/><circle class="s" cx="50" cy="42" r="10"/></svg><h2>Pinboards follow your apps</h2><p>Your shell snippets open in Terminal, your canned replies in Slack.</p></li>
+      <li><svg class="pen" viewBox="0 0 100 100" aria-hidden="true"><path d="M18,22 H36 Q50,22 50,38 V52 M82,22 H64 Q50,22 50,38"/><rect class="s" x="28" y="58" width="44" height="24" rx="7"/></svg><h2>Many clips become one</h2><p>Select a few cards and press ⌘M to join them as lines, a list or a paragraph.</p></li>
+      <li><svg class="pen" viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="28" width="72" height="44" rx="10"/><rect class="s" x="34" y="54" width="32" height="5" rx="2.5"/></svg><h2>Space shows you more</h2><p>A large preview opens beside the drawer and follows you as you move.</p></li>
+      <li><svg class="pen" viewBox="0 0 100 100" aria-hidden="true"><rect x="24" y="24" width="52" height="40" rx="7"/><path d="M12,78 H88"/><rect class="s" x="42" y="37" width="16" height="14" rx="4"/></svg><h2>It stays on your Mac</h2><p>The only thing Cubby ever fetches is link previews, and you can turn those off.</p></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <h2>Go on, try the others.</h2>
+  <div class="kin">
+      <a href="https://glint.patelheet.com"><img src="glint.svg" alt=""><span><b>Glint</b>Takes screenshots and marks them up.</span></a>
+      <a href="https://github.com/Patels-Labs/scene-stash"><img src="scene-stash.svg" alt=""><span><b>Scene Stash</b>Plans your night in, films and all.</span></a>
+  </div>
+  <p class="fine"><a href="https://patelheet.com">Made by Heet Patel</a><a href="https://github.com/Patels-Labs">Patel’s Labs</a></p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
