@@ -85,9 +85,9 @@ final class FilterTray: NSStackView {
     }
 
     private func section(_ title: String, _ chips: [Chip]) {
-        let l = NSTextField(labelWithString: title.uppercased())
-        l.font = .systemFont(ofSize: 10, weight: .semibold)
-        l.textColor = .tertiaryLabelColor
+        let l = NSTextField(labelWithString: title) // headline: 12 semibold, secondary
+        l.font = .systemFont(ofSize: 12, weight: .semibold)
+        l.textColor = .secondaryLabelColor
         addArrangedSubview(l)
         for start in stride(from: 0, to: chips.count, by: 3) {
             var row = Array(chips[start..<min(start + 3, chips.count)]) as [NSView]
@@ -112,16 +112,16 @@ final class Chip: NSView {
         self.on = on
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.cornerRadius = 8
+        layer?.cornerRadius = 13 // capsule
         layer?.cornerCurve = .continuous
         let icon = NSImageView(image: image ?? symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) } ?? NSImage())
         icon.symbolConfiguration = .init(pointSize: 11, weight: .medium)
-        icon.contentTintColor = on ? .controlAccentColor : .secondaryLabelColor
+        icon.contentTintColor = on ? Ink.adaptive : .secondaryLabelColor
         icon.widthAnchor.constraint(equalToConstant: 14).isActive = true
         icon.heightAnchor.constraint(equalToConstant: 14).isActive = true
         let label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: 11.5, weight: on ? .semibold : .regular)
-        label.textColor = on ? .controlAccentColor : .labelColor
+        label.textColor = on ? Ink.adaptive : .labelColor
         label.lineBreakMode = .byTruncatingTail
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         let s = NSStackView(views: [icon, label])
@@ -141,9 +141,10 @@ final class Chip: NSView {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func mouseEntered(with event: NSEvent) { hover = true }
     override func mouseExited(with event: NSEvent) { hover = false }
-    override func mouseUp(with event: NSEvent) { action() }
+    override func mouseDown(with event: NSEvent) { action() } // acts on mouse down
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
-        layer?.backgroundColor = (on ? NSColor.controlAccentColor.withAlphaComponent(0.16) : hover ? Theme.chipFill : Theme.fieldFill).cgColor
+        layer?.backgroundColor = (on ? Ink.ink.withAlphaComponent(0.18) : hover ? Theme.cardHover : Theme.cardFill).cgColor
+        layer?.add(Motion.snap.animation("backgroundColor"), forKey: "hover")
     }
 }

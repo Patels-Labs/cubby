@@ -2,13 +2,16 @@ import AppKit
 import Quartz
 import WebKit
 
-/// Space-bar preview: a popover-style panel to the left of the drawer, its arrow pointing at the selected card.
+/// Space-bar preview: a glass panel 12 pt left of the drawer, level with the selected card. The clip itself sits on a
+/// solid well (glass is for chrome, never content); the title and footer are on the glass.
 /// Never takes key, so the drawer keeps the keyboard and ↑↓ keep moving the selection (the preview follows).
 final class PreviewPanel {
-    static let arrow: CGFloat = 9
+    static let gap: CGFloat = 12, radius: CGFloat = 18
 
     private let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-    private let bg = NSVisualEffectView()
+    private let glass = GlassView(frame: .zero, radius: PreviewPanel.radius)
+    private let well = WellView()
+    private var bg: NSView { glass.content }
     private let titleLabel = NSTextField(labelWithString: "")
     private let footerLabel = NSTextField(labelWithString: "")
     private let footerButton = FirstMouseButton(title: "", target: nil, action: nil)
@@ -18,54 +21,72 @@ final class PreviewPanel {
     private(set) var clipID: Int64?
     var store = Store.shared
 
-    var isVisible: Bool { panel.isVisible }
+    var isVisible: Bool { panel.isVisible && clipID != nil } // not while it fades out
 
     init() {
         panel.level = .mainMenu
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = true
+        panel.hasShadow = false // the glass has its own edge and depth
         panel.animationBehavior = .none
         panel.hidesOnDeactivate = false
-        bg.material = .popover
-        bg.blendingMode = .behindWindow
-        bg.state = .active
         titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
         titleLabel.lineBreakMode = .byTruncatingTail
         footerLabel.font = .systemFont(ofSize: 11)
         footerLabel.textColor = .secondaryLabelColor
         footerLabel.lineBreakMode = .byTruncatingMiddle
-        footerButton.bezelStyle = .push
+        footerButton.bezelStyle = .glass
         footerButton.controlSize = .small
         footerButton.target = self
         footerButton.action = #selector(footerTapped)
-        reveal.bezelStyle = .push
+        reveal.bezelStyle = .glass
         reveal.image = NSImage(systemSymbolName: "eye", accessibilityDescription: nil)
         reveal.imagePosition = .imageLeading
         reveal.target = self
         reveal.action = #selector(revealTapped)
-        for v in [titleLabel, footerLabel, footerButton] { bg.addSubview(v) }
-        panel.contentView = bg
+        for v in [well, titleLabel, footerLabel, footerButton] { bg.addSubview(v) }
+        let root = NSView()
+        root.wantsLayer = true
+        glass.wantsLayer = true
+        root.addSubview(glass)
+        panel.contentView = root
     }
 
+    private var hiding = 0
+
+    /// Leaves on motion.quick: a slight shrink and a fade.
     func hide() {
+        guard panel.isVisible, clipID != nil else { return }
         clipID = nil
-        panel.orderOut(nil)
-        body?.removeFromSuperview()
-        body = nil // stops web views / Quick Look
+        hiding += 1
+        let h = hiding
+        glass.springOut(to: 0.97)
+        NSAnimationContext.runAnimationGroup({ $0.duration = Motion.quick.spec.duration; panel.animator().alphaValue = 0 }) { [weak self] in
+            guard let self, self.hiding == h else { return } // shown again meanwhile
+            self.panel.orderOut(nil)
+            self.body?.removeFromSuperview()
+            self.body = nil // stops web views / Quick Look
+        }
     }
 
     /// `card` and `drawer` are screen rects.
     func show(_ clip: Clip, card: NSRect, drawer: NSRect, sharing: NSWindow.SharingType) {
         panel.sharingType = sharing
+        let appearing = clipID == nil || !panel.isVisible
+        hiding += 1
         if clipID != clip.id { build(clip) }
         clipID = clip.id
         place(card: card, drawer: drawer)
-        if !panel.isVisible {
-            panel.alphaValue = 0
+        if appearing {
+            // Springs out of the drawer's side (scale.appear, motion.bouncy).
+            glass.layer?.removeAllAnimations()
+            panel.alphaValue = 1
             panel.orderFrontRegardless()
-            NSAnimationContext.runAnimationGroup { $0.duration = 0.12; panel.animator().alphaValue = 1 }
+            glass.springIn(from: 0.94, dx: 14, dy: 0, motion: .bouncy)
+            let fade = Motion.quick.animation("opacity")
+            fade.fromValue = 0
+            glass.layer?.add(fade, forKey: "fadeIn")
         }
     }
 
@@ -159,49 +180,32 @@ final class PreviewPanel {
         footerButton.title = button?.0 ?? ""
         footerButton.isHidden = button == nil
         footerAction = button?.1
-        bg.addSubview(v)
+        well.addSubview(v)
         body = v
         if c.sensitive { bg.addSubview(reveal) }
     }
 
+    private static let room: CGFloat = 16 // transparent margin so the appearing spring's overshoot isn't clipped
+
     private func place(card: NSRect, drawer: NSRect) {
-        let header: CGFloat = 34, footer: CGFloat = 34, pad: CGFloat = 10, a = Self.arrow
-        let w = contentSize.width + 2 * pad + a, h = contentSize.height + header + footer
+        let header: CGFloat = 38, footer: CGFloat = 40, pad: CGFloat = 10, m = Self.room
+        let w = contentSize.width + 2 * pad, h = contentSize.height + header + footer
         let screen = NSScreen.screens.first { $0.frame.intersects(drawer) }?.visibleFrame ?? drawer
-        var f = NSRect(x: drawer.minX - w - 2, y: card.midY - h / 2, width: w, height: h)
-        f.origin.y = min(max(f.minY, screen.minY + 10), screen.maxY - h - 10)
-        f.origin.x = max(f.minX, screen.minX + 10)
-        let arrowY = min(max(card.midY - f.minY, 26), h - 26)
-        panel.setFrame(f, display: false)
-        bg.frame = NSRect(origin: .zero, size: f.size)
-        bg.maskImage = Self.mask(size: f.size, arrowY: arrowY)
-        let cw = w - a
-        titleLabel.frame = NSRect(x: pad + 2, y: h - header + 8, width: cw - 2 * pad - 4, height: 18)
-        body?.frame = NSRect(x: pad, y: footer, width: contentSize.width, height: contentSize.height)
+        var g = NSRect(x: drawer.minX - w - Self.gap, y: card.midY - h / 2, width: w, height: h)
+        g.origin.y = min(max(g.minY, screen.minY + 10), screen.maxY - h - 10)
+        g.origin.x = max(g.minX, screen.minX + 10)
+        panel.setFrame(g.insetBy(dx: -m, dy: -m), display: false)
+        glass.frame = NSRect(x: m, y: m, width: w, height: h)
+        titleLabel.frame = NSRect(x: pad + 6, y: h - header + 10, width: w - 2 * pad - 12, height: 18)
+        // A content well concentric with the glass: radius 18 − 10 inset = 8.
+        well.frame = NSRect(x: pad, y: footer, width: contentSize.width, height: contentSize.height)
+        body?.frame = well.bounds
         let rs = reveal.fittingSize
         reveal.frame = NSRect(x: pad + (contentSize.width - rs.width) / 2, y: footer + (contentSize.height - rs.height) / 2,
                               width: rs.width, height: rs.height)
         let bw = footerButton.isHidden ? 0 : footerButton.fittingSize.width
-        footerButton.frame = NSRect(x: cw - pad - bw, y: 6, width: bw, height: 22)
-        footerLabel.frame = NSRect(x: pad + 2, y: 9, width: cw - 2 * pad - bw - 10, height: 16)
-        panel.invalidateShadow()
-    }
-
-    /// Rounded rect with an arrow on its right edge pointing at the card.
-    private static func mask(size: CGSize, arrowY: CGFloat) -> NSImage {
-        NSImage(size: size, flipped: false) { _ in
-            let body = NSRect(x: 0, y: 0, width: size.width - arrow, height: size.height)
-            let p = NSBezierPath(roundedRect: body, xRadius: 14, yRadius: 14)
-            let tip = NSBezierPath()
-            tip.move(to: NSPoint(x: body.maxX - 1, y: arrowY - arrow))
-            tip.line(to: NSPoint(x: size.width, y: arrowY))
-            tip.line(to: NSPoint(x: body.maxX - 1, y: arrowY + arrow))
-            tip.close()
-            NSColor.black.setFill()
-            p.fill()
-            tip.fill()
-            return true
-        }
+        footerButton.frame = NSRect(x: w - pad - bw, y: 8, width: bw, height: 24)
+        footerLabel.frame = NSRect(x: pad + 6, y: 12, width: w - 2 * pad - bw - 16, height: 16)
     }
 
     @objc private func footerTapped() { footerAction?() }
@@ -215,4 +219,18 @@ final class PreviewPanel {
 /// Our windows never make the app active, so buttons in them must work on the first click.
 final class FirstMouseButton: NSButton {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+/// The solid surface a previewed clip sits on, concentric with the glass around it.
+final class WellView: NSView {
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.cornerRadius = PreviewPanel.radius - 10
+        layer?.cornerCurve = .continuous
+        layer?.masksToBounds = true
+    }
+    required init?(coder: NSCoder) { fatalError() }
+    override var wantsUpdateLayer: Bool { true }
+    override func updateLayer() { layer?.backgroundColor = NSColor.textBackgroundColor.cgColor }
 }
