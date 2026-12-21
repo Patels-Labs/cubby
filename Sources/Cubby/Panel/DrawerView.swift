@@ -1,4 +1,5 @@
 import AppKit
+import NightKit
 
 /// The glass drawer: pinboard rail on the left; title, search, card list and hints on the right.
 /// Reads from the store and performs every clip/pinboard action (pasting itself is `onPaste`, owned by the controller).
@@ -72,7 +73,7 @@ final class DrawerView: NSView {
         glass.content.addSubview(lensHost)
         lensHost.addSubview(lens)
         lens.wantsLayer = true
-        Lens.style(lens.layer!, radius: 10)
+        LayerLens.style(lens.layer!, radius: 10)
         lens.isHidden = true
         for v in [page, rail, gear, titleRow, search, tray, list, hints, empty] {
             v.translatesAutoresizingMaskIntoConstraints = false
@@ -171,14 +172,14 @@ final class DrawerView: NSView {
         lens.frame = target
         CATransaction.commit()
         guard moving, let l = lens.layer else { return }
-        if Motion.reduced {
+        if Motion.isReduced {
             let f = CABasicAnimation(keyPath: "opacity")
             f.fromValue = 0
             f.duration = 0.15
             l.add(f, forKey: "fade")
             return
         }
-        let slide = Motion.glide.animation("position")
+        let slide = Motion.glide.layer("position")
         slide.fromValue = NSValue(point: from.origin)
         slide.toValue = NSValue(point: target.origin)
         l.add(slide, forKey: "glide")
@@ -785,13 +786,13 @@ final class RailButton: NSView {
         // Hover is a 6% fill; the selected entry has the lens under it instead (owned by the drawer).
         layer?.backgroundColor = hover && !selected ? Theme.chipFill.cgColor : .clear
         layer?.borderWidth = dragging ? 1.5 : 0
-        layer?.borderColor = Ink.ink.cgColor
+        layer?.borderColor = Ink.ink.nsColor().cgColor
         animateHover()
     }
 
     private func animateHover() {
         guard let l = layer else { return }
-        let a = Motion.snap.animation("backgroundColor")
+        let a = Motion.snap.layer("backgroundColor")
         l.add(a, forKey: "hover")
     }
 

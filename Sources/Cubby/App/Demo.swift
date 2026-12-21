@@ -16,7 +16,7 @@ enum Demo {
         seed(Store.shared)
         if args.contains("--backdrop") { backdrop() }
         if args.contains("--demo-settings") {
-            SettingsWindow.shared.show(pane: after("--demo-settings"))
+            CubbySettings.show(pane: after("--demo-settings"))
         } else if args.contains("--demo-newtext") {
             NewTextWindow.shared.show()
         } else if args.contains("--demo-toast") {

@@ -1,4 +1,5 @@
 import AppKit
+import NightKit
 
 extension ItemKind {
     var symbol: String {
@@ -144,7 +145,7 @@ final class Chip: NSView {
     override func mouseDown(with event: NSEvent) { action() } // acts on mouse down
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
-        layer?.backgroundColor = (on ? Ink.ink.withAlphaComponent(0.18) : hover ? Theme.cardHover : Theme.cardFill).cgColor
-        layer?.add(Motion.snap.animation("backgroundColor"), forKey: "hover")
+        layer?.backgroundColor = (on ? Ink.ink.nsColor().withAlphaComponent(0.18) : hover ? Theme.cardHover : Theme.cardFill).cgColor
+        layer?.add(Motion.snap.layer("backgroundColor"), forKey: "hover")
     }
 }

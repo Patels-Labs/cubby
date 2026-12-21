@@ -1,4 +1,5 @@
 import AppKit
+import NightKit
 import Quartz
 import WebKit
 
@@ -84,7 +85,7 @@ final class PreviewPanel {
             panel.alphaValue = 1
             panel.orderFrontRegardless()
             glass.springIn(from: 0.94, dx: 14, dy: 0, motion: .bouncy)
-            let fade = Motion.quick.animation("opacity")
+            let fade = Motion.quick.layer("opacity")
             fade.fromValue = 0
             glass.layer?.add(fade, forKey: "fadeIn")
         }
