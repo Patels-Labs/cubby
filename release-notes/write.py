@@ -10,13 +10,16 @@ The rules: every commit since the last v* tag is one line, sorted by its Convent
 perf → Improved, fix → Fixed. Chores, CI, docs, refactors, builds and tests are left out. A line is the commit's
 subject, cleaned into a sentence. A PR can write one line for all its commits instead, with `Release note: <text>`
 in its description (Markdown, e.g. `**A cleaner toast.** It springs in.`), or leave them out with
-`Release note: none`.
+`Release note: none`. Each line links the PR it came from.
+
+Under them: everyone who committed to the release, linked to their GitHub, with first-time contributors (no
+commits before the previous release) given a section of their own. Bots are left out.
 
 Needs git history with tags, and `gh` (logged in, or GH_TOKEN set). Python standard library only.
 """
 import json, re, subprocess, sys
 
-APP = "Cubby"
+APP, REPO = "Cubby", "Patels-Labs/cubby"
 SECTIONS = [("feat", "New"), ("perf", "Improved"), ("fix", "Fixed")]
 TYPE = re.compile(r"^(\w+)(\([^)]*\))?!?:\s*(.+)$")
 NOTE = re.compile(r"^\s*release note:\s*(.+?)\s*$", re.I | re.M)
@@ -39,14 +42,25 @@ def sentence(subject):
     return text[:1].upper() + text[1:] + "."
 
 
-def compose(version, commits, prs=()):
-    """`commits`: (sha, subject) for every non-merge commit in the release. `prs`: merged PRs (body, commit shas);
-    a PR's `Release note:` line replaces all of its commits' lines, and `Release note: none` drops them."""
-    groups = {t: [] for t, _ in SECTIONS}
+def pr_link(n):
+    return f" ([#{n}](https://github.com/{REPO}/pull/{n}))" if n else ""
 
-    def add(t, text):
-        if t and text and text not in groups[t]:
-            groups[t].append(text)
+
+def person(login):
+    return f"[@{login}](https://github.com/{login})"
+
+
+def compose(version, commits, prs=(), contributors=(), first=()):
+    """`commits`: (sha, subject, PR number or None) for every non-merge commit in the release, oldest first.
+    `prs`: merged PRs with a `Release note:` line (number, title, body, commit shas): that line replaces their commits'
+    lines, and `Release note: none` drops them. `contributors`: GitHub logins; `first`: those contributing for the first time."""
+    groups = {t: [] for t, _ in SECTIONS}
+    seen = set()
+
+    def add(t, text, n):
+        if t and text and text not in seen:
+            seen.add(text)
+            groups[t].append(text + pr_link(n))
 
     covered = set()
     for pr in prs:
@@ -56,34 +70,56 @@ def compose(version, commits, prs=()):
         shas = set(pr.get("shas", []))
         covered |= shas
         if m.group(1).lower().rstrip(".") != "none":
-            types = {kind(s) for sha, s in commits if sha in shas} | {kind(pr.get("title", ""))}
-            add(next((t for t, _ in SECTIONS if t in types), "feat"), m.group(1))
-    for sha, subject in commits:
+            types = {kind(c[1]) for c in commits if c[0] in shas} | {kind(pr.get("title", ""))}
+            add(next((t for t, _ in SECTIONS if t in types), "feat"), m.group(1), pr.get("number"))
+    for sha, subject, n in commits:
         if sha not in covered and not subject.startswith("chore(main): release"):
-            add(kind(subject), sentence(subject))
+            add(kind(subject), sentence(subject), n)
     out = [f"# {APP} {version}", ""]
     for t, heading in SECTIONS:
         if groups[t]:
             out += [f"## {heading}", "", *[f"- {s}" for s in groups[t]], ""]
     if len(out) == 2:
         out += ["Small improvements behind the scenes.", ""]
+    first = [c for c in contributors if c in set(first)]
+    if first:
+        out += ["## First-time contributors", "", "Welcome, and thank you!", "", *[f"- {person(c)}" for c in first], ""]
+    if contributors:
+        out += ["## Contributors", "", ", ".join(person(c) for c in contributors), ""]
     return "\n".join(out)
 
 
+def api(path):
+    return json.loads(run("gh", "api", path))
+
+
 def history(version):
-    """Every non-merge commit since the last release before `version`, and the PRs merged in that range that carry
-    a `Release note:` line (merge commits, or squash merges' "(#N)")."""
+    """What compose() needs, from git and GitHub: the release's commits (each with the PR that brought it to main),
+    the merged PRs that carry a `Release note:` line, the contributors, and which of them are new."""
     tags = run("git", "tag", "--merged", "HEAD", "--sort=-v:refname", "--list", "v*").split()
     prev = next((t for t in tags if t != f"v{version}"), None)
     span = f"{prev}..HEAD" if prev else "HEAD"
-    commits = [tuple(l.split(" ", 1)) for l in run("git", "log", "--no-merges", "--format=%H %s", span).splitlines()][::-1]
-    log = run("git", "log", "--first-parent", "--format=%s", span)
+    commits = []
+    for l in run("git", "log", "--no-merges", "--reverse", "--format=%H %s", span).splitlines():
+        sha, subject = l.split(" ", 1)
+        pulls = [p for p in api(f"repos/{REPO}/commits/{sha}/pulls") if p.get("merged_at")]
+        main = [p for p in pulls if p["base"]["ref"] == "main"] or pulls
+        commits.append((sha, subject, min(p["number"] for p in main) if main else None))
     prs = []
-    for n in dict.fromkeys(a or b for a, b in re.findall(r"^Merge pull request #(\d+)|\(#(\d+)\)$", log, re.M)):
-        pr = json.loads(run("gh", "pr", "view", n, "--json", "title,body,commits"))
+    for n in dict.fromkeys(c[2] for c in commits if c[2]):
+        pr = json.loads(run("gh", "pr", "view", str(n), "--json", "number,title,body,commits"))
         if NOTE.search(pr.get("body") or ""):
-            prs.append({"title": pr["title"], "body": pr["body"], "shas": [c["oid"] for c in pr["commits"]]})
-    return commits, prs
+            prs.append({"number": n, "title": pr["title"], "body": pr["body"], "shas": [c["oid"] for c in pr["commits"]]})
+    contributors, first = [], []
+    if prev:  # every commit in the release, merges and chores included: everyone who worked on it
+        head = run("git", "rev-parse", "HEAD")
+        for c in api(f"repos/{REPO}/compare/{prev}...{head}")["commits"]:
+            login = (c.get("author") or {}).get("login")
+            if login and not login.endswith("[bot]") and login not in contributors:
+                contributors.append(login)
+        since = run("git", "log", "-1", "--format=%cI", prev)
+        first = [c for c in contributors if not api(f"repos/{REPO}/commits?author={c}&until={since}&per_page=1")]
+    return commits, prs, contributors, first
 
 
 def version_on_branch():
@@ -109,27 +145,30 @@ def release_pr():
 
 def self_test():
     commits = [
-        ("a", "feat: Settings on NightKit"),
-        ("b", "fix(toast): undo works from the toast"),
-        ("c", "build: move to an Xcode project"),
-        ("d", "feat: toast polish"), ("e", "fix: toast typo"),      # one PR, with its own line
-        ("f", "feat: internal flag"),                               # a PR that opts out
-        ("g", "perf: faster search."),
-        ("h", "chore(main): release 0.6.0"),
-        ("i", "feat: Settings on NightKit"),                        # duplicate subject
-        ("j", "Fix a thing without a type"),
+        ("a", "feat: Settings on NightKit", 17),
+        ("b", "fix(toast): undo works from the toast", 18),
+        ("c", "build: move to an Xcode project", 15),
+        ("d", "feat: toast polish", 19), ("e", "fix: toast typo", 19),   # one PR, with its own line
+        ("f", "feat: internal flag", 20),                               # a PR that opts out
+        ("g", "perf: faster search.", None),                            # pushed straight to main: no PR
+        ("h", "chore(main): release 0.6.0", 21),
+        ("i", "feat: Settings on NightKit", 22),                        # duplicate subject
+        ("j", "Fix a thing without a type", 23),
     ]
-    prs = [{"title": "Toast polish", "body": "Release note: **A cleaner toast.** It springs in.", "shas": ["d", "e"]},
-           {"title": "feat: internal flag", "body": "Some text\nrelease note: None.", "shas": ["f"]}]
-    got = compose("0.6.0", commits, prs)
+    prs = [{"number": 19, "title": "Toast polish", "body": "Release note: **A cleaner toast.** It springs in.", "shas": ["d", "e"]},
+           {"number": 20, "title": "feat: internal flag", "body": "Some text\nrelease note: None.", "shas": ["f"]}]
+    got = compose("0.6.0", commits, prs, contributors=["heet", "newcomer"], first=["newcomer"])
+    pr = lambda n: f" ([#{n}](https://github.com/Patels-Labs/cubby/pull/{n}))"
     want = "\n".join([
         "# Cubby 0.6.0", "",
-        "## New", "", "- **A cleaner toast.** It springs in.", "- Settings on NightKit.", "",
+        "## New", "", "- **A cleaner toast.** It springs in." + pr(19), "- Settings on NightKit." + pr(17), "",
         "## Improved", "", "- Faster search.", "",
-        "## Fixed", "", "- Undo works from the toast.", "",
+        "## Fixed", "", "- Undo works from the toast." + pr(18), "",
+        "## First-time contributors", "", "Welcome, and thank you!", "", "- [@newcomer](https://github.com/newcomer)", "",
+        "## Contributors", "", "[@heet](https://github.com/heet), [@newcomer](https://github.com/newcomer)", "",
     ])
     assert got == want, f"got:\n{got}\nwant:\n{want}"
-    assert compose("0.6.1", [("x", "chore: tidy")]).endswith("Small improvements behind the scenes.\n")
+    assert compose("0.6.1", [("x", "chore: tidy", 1)]).endswith("Small improvements behind the scenes.\n")
     print("release notes self-test passed")
 
 
