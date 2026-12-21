@@ -122,7 +122,7 @@ private struct GeneralPage: View {
                     if new != 0 && (days == 0 || new < days) { pendingDays = new } else { days = new }
                 }
             }
-            SettingsRow(label: "Erase all history") { Button("Erase…", role: .destructive) { confirmErase = true }.quietButton(small: true) }
+            SettingsRow(label: "Erase all history") { Button("Erase…", role: .destructive) { confirmErase = true }.destructiveButton(small: true) }
         }
         .confirmationDialog("Clips older than this will be deleted now. Pinned clips are kept.",
                             isPresented: Binding(get: { pendingDays != nil }, set: { if !$0 { pendingDays = nil } })) {
