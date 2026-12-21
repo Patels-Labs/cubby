@@ -47,6 +47,7 @@ final class ClipList: NSScrollView, NSTableViewDataSource, NSTableViewDelegate, 
         table.target = self
         table.doubleAction = #selector(doubleClicked)
         table.registerForDraggedTypes([Self.clipType])
+        table.draggingDestinationFeedbackStyle = .gap // rows part to make room as a clip is dragged over them
         table.setDraggingSourceOperationMask(.copy, forLocal: false)
         table.setDraggingSourceOperationMask([.move, .copy], forLocal: true)
         table.addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
@@ -150,10 +151,36 @@ final class ClipList: NSScrollView, NSTableViewDataSource, NSTableViewDelegate, 
     func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo, row: Int, dropOperation: NSTableView.DropOperation) -> Bool {
         let moving = Self.clipIDs(info.draggingPasteboard)
         guard reorderable, !moving.isEmpty else { return false }
-        let before = clips.prefix(min(row, clips.count)).filter { !moving.contains($0.id) }.map(\.id)
-        let after = clips.dropFirst(min(row, clips.count)).filter { !moving.contains($0.id) }.map(\.id)
-        onReorder(before + moving + after)
+        move(moving, toRow: row)
         return true
+    }
+
+    /// Moves clips to `row`, sliding the rows between into their new places, then saves the order.
+    func move(_ moving: [Int64], toRow row: Int) {
+        let row = min(row, clips.count)
+        let ids = Set(moving)
+        let order = clips.prefix(row).filter { !ids.contains($0.id) }
+            + moving.compactMap { id in clips.first { $0.id == id } }
+            + clips.dropFirst(row).filter { !ids.contains($0.id) }
+        // Slide the rows into their new places (pinboards have no day headers, so row == clip index), then save:
+        // the store's reload only lands once the order on screen already matches.
+        var shown = clips.map(\.id)
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = Motion.isReduced ? 0 : 0.25
+            ctx.allowsImplicitAnimation = true
+            table.beginUpdates()
+            for (to, c) in order.enumerated() where shown[to] != c.id {
+                let from = shown.firstIndex(of: c.id)!
+                table.moveRow(at: from, to: to)
+                shown.insert(shown.remove(at: from), at: to)
+            }
+            clips = order
+            rows = order.enumerated().map { .clip($1, index: $0) }
+            shownIDs = shown
+            table.endUpdates()
+        }, completionHandler: { [weak self] in
+            MainActor.assumeIsolated { self?.onReorder(order.map(\.id)) }
+        })
     }
 
     var selectedClips: [Clip] {

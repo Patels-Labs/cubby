@@ -560,6 +560,11 @@ final class DrawerView: NSView {
 
     func demoRename() { if let c = list.clips.first { list.select(id: c.id); beginRename(c) } }
     func demoColors() { if let b = pinboards.first { showColors(for: b) } }
+    func demoReorder() {
+        guard let b = pinboards.first else { return }
+        select(.board(b.id))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [list] in if let last = list.clips.last { list.move([last.id], toRow: 0) } }
+    }
     func demoFilters() { filter.kinds = [.link]; updateChips(); showTray(true); reload(keepSelection: false) }
 
     /// Esc closes the colour choices first. Returns whether there was something to close.

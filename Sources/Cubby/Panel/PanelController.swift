@@ -130,6 +130,8 @@ import NightKit
     /// `--demo-colors`: the first pinboard's colour choices. `--demo-filters`: the filter tray.
     func demoColors() { drawer.demoColors() }
     func demoFilters() { drawer.demoFilters() }
+    /// `--demo-reorder`: the first pinboard, then its bottom clip slides to the top.
+    func demoReorder() { drawer.demoReorder() }
     /// `--demo-rename`: renames the first clip. `--demo-secret`: previews the secret clip.
     func demoRename() { drawer.demoRename() }
     func demoSecret() {
