@@ -447,6 +447,7 @@ final class DrawerView: NSView {
         let pin = NSMenuItem(title: "Pin to", action: nil, keyEquivalent: "")
         pin.submenu = pinMenu(clips)
         m.addItem(pin)
+        if clips.contains(where: { $0.pinboard != nil }) { m.addItem(ActionItem("Unpin") { [weak self] in self?.unpin(clips) }) }
         if clips.count == 1 { m.addItem(ActionItem("Rename…") { [weak self] in self?.beginRename(clips[0]) }) }
         let allSecret = clips.allSatisfy(\.sensitive)
         m.addItem(ActionItem(allSecret ? "Mark as Not Secret" : "Mark as Secret") { [weak self] in self?.markSecret(clips, !allSecret) })
@@ -458,8 +459,10 @@ final class DrawerView: NSView {
     private func pinMenu(_ clips: [Clip]) -> NSMenu {
         let m = NSMenu()
         for b in pinboards {
-            let item = ActionItem(b.name) { [weak self] in self?.pin(clips, to: b) }
-            item.state = clips.allSatisfy { $0.pinboard?.id == b.id } ? .on : .off
+            let pinnedHere = clips.allSatisfy { $0.pinboard?.id == b.id }
+            // The ticked board toggles: choosing it again unpins.
+            let item = ActionItem(b.name) { [weak self] in pinnedHere ? self?.unpin(clips) : self?.pin(clips, to: b) }
+            item.state = pinnedHere ? .on : .off
             m.addItem(item)
         }
         if !pinboards.isEmpty { m.addItem(.separator()) }
@@ -560,6 +563,11 @@ final class DrawerView: NSView {
 
     func demoRename() { if let c = list.clips.first { list.select(id: c.id); beginRename(c) } }
     func demoColors() { if let b = pinboards.first { showColors(for: b) } }
+    func demoReorder() {
+        guard let b = pinboards.first else { return }
+        select(.board(b.id))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [list] in if let last = list.clips.last { list.move([last.id], toRow: 0) } }
+    }
     func demoFilters() { filter.kinds = [.link]; updateChips(); showTray(true); reload(keepSelection: false) }
 
     /// Esc closes the colour choices first. Returns whether there was something to close.

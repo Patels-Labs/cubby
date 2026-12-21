@@ -4,7 +4,7 @@ import AppKit
 /// temporary folder and start no clipboard watcher, hotkey, menu bar item, timers or updater, so they can run next to
 /// the real Cubby without touching its history.
 ///
-/// `--demo` (drawer), `--demo-hover` (drawer, second card hovered), `--demo-colors` (a pinboard's colour choices), `--demo-filters`, `--demo-preview` (drawer + preview), `--demo-secret` (preview of a secret), `--demo-rename`, `--demo-newtext`,
+/// `--demo` (drawer), `--demo-hover` (drawer, second card hovered), `--demo-colors` (a pinboard's colour choices), `--demo-filters`, `--demo-preview` (drawer + preview), `--demo-secret` (preview of a secret), `--demo-rename`, `--demo-reorder`, `--demo-newtext`,
 /// `--demo-toast`, `--demo-settings [page name]`.
 /// Add `--backdrop` for a white window behind the drawer, `-showDuringSharing YES` to make the drawer visible to screenshots, and `--light` for light mode.
 @MainActor enum Demo {
@@ -26,6 +26,9 @@ import AppKit
             PanelController.shared.show()
             if args.contains("--demo-colors") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { PanelController.shared.demoColors() }
+            }
+            if args.contains("--demo-reorder") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { PanelController.shared.demoReorder() }
             }
             if args.contains("--demo-filters") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { PanelController.shared.demoFilters() }
