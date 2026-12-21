@@ -3,28 +3,25 @@ import NightKit
 import Quartz
 import WebKit
 
-/// Space-bar preview: a glass panel 12 pt left of the drawer, level with the selected card. The clip itself sits on a
-/// solid well (glass is for chrome, never content); the title and footer are on the glass.
+/// Space-bar preview: a glass panel 12 pt left of the drawer, level with the selected card. Its chrome is SwiftUI
+/// (`PreviewChrome`); the clip itself is an AppKit view (text, image, web page, Quick Look) on a solid well.
 /// Never takes key, so the drawer keeps the keyboard and ↑↓ keep moving the selection (the preview follows).
-final class PreviewPanel {
-    static let gap: CGFloat = 12, radius: CGFloat = 18
+@MainActor final class PreviewPanel {
+    static let gap: CGFloat = 12
 
     private let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-    private let glass = GlassView(frame: .zero, radius: PreviewPanel.radius)
-    private let well = WellView()
-    private var bg: NSView { glass.content }
-    private let titleLabel = NSTextField(labelWithString: "")
-    private let footerLabel = NSTextField(labelWithString: "")
-    private let footerButton = FirstMouseButton(title: "", target: nil, action: nil)
-    private var body: NSView?
-    private let reveal = FirstMouseButton(title: "Reveal Secret", target: nil, action: nil)
-    private var footerAction: (() -> Void)?
+    private let model = PreviewModel()
+    private let host: FirstMouseHost<PreviewChrome>
+    private var body: NSView? { model.body }
     private(set) var clipID: Int64?
     var store = Store.shared
 
     var isVisible: Bool { panel.isVisible && clipID != nil } // not while it fades out
 
     init() {
+        host = FirstMouseHost(rootView: PreviewChrome(model: model))
+        host.sizingOptions = []
+        host.wantsLayer = true
         panel.level = .mainMenu
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
         panel.isOpaque = false
@@ -32,25 +29,9 @@ final class PreviewPanel {
         panel.hasShadow = false // the glass has its own edge and depth
         panel.animationBehavior = .none
         panel.hidesOnDeactivate = false
-        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
-        titleLabel.lineBreakMode = .byTruncatingTail
-        footerLabel.font = .systemFont(ofSize: 11)
-        footerLabel.textColor = .secondaryLabelColor
-        footerLabel.lineBreakMode = .byTruncatingMiddle
-        footerButton.bezelStyle = .glass
-        footerButton.controlSize = .small
-        footerButton.target = self
-        footerButton.action = #selector(footerTapped)
-        reveal.bezelStyle = .glass
-        reveal.image = NSImage(systemSymbolName: "eye", accessibilityDescription: nil)
-        reveal.imagePosition = .imageLeading
-        reveal.target = self
-        reveal.action = #selector(revealTapped)
-        for v in [well, titleLabel, footerLabel, footerButton] { bg.addSubview(v) }
         let root = NSView()
         root.wantsLayer = true
-        glass.wantsLayer = true
-        root.addSubview(glass)
+        root.addSubview(host)
         panel.contentView = root
     }
 
@@ -62,12 +43,14 @@ final class PreviewPanel {
         clipID = nil
         hiding += 1
         let h = hiding
-        glass.springOut(to: 0.97)
+        host.springOut(to: Scale.press)
         NSAnimationContext.runAnimationGroup({ $0.duration = Motion.quick.spec.duration; panel.animator().alphaValue = 0 }) { [weak self] in
-            guard let self, self.hiding == h else { return } // shown again meanwhile
-            self.panel.orderOut(nil)
-            self.body?.removeFromSuperview()
-            self.body = nil // stops web views / Quick Look
+            MainActor.assumeIsolated {
+                guard let self, self.hiding == h else { return } // shown again meanwhile
+                self.panel.orderOut(nil)
+                self.model.body?.removeFromSuperview() // now, not on SwiftUI's next update: stops web views / Quick Look
+                self.model.body = nil
+            }
         }
     }
 
@@ -81,23 +64,20 @@ final class PreviewPanel {
         place(card: card, drawer: drawer)
         if appearing {
             // Springs out of the drawer's side (scale.appear, motion.bouncy).
-            glass.layer?.removeAllAnimations()
+            host.layer?.removeAllAnimations()
             panel.alphaValue = 1
             panel.orderFrontRegardless()
-            glass.springIn(from: 0.94, dx: 14, dy: 0, motion: .bouncy)
+            host.springIn(from: Scale.appear, dx: 14, dy: 0, motion: .bouncy)
             let fade = Motion.quick.layer("opacity")
             fade.fromValue = 0
-            glass.layer?.add(fade, forKey: "fadeIn")
+            host.layer?.add(fade, forKey: "fadeIn")
         }
     }
 
     private var contentSize = CGSize(width: 480, height: 300)
 
     private func build(_ c: Clip) {
-        body?.removeFromSuperview()
         let payload = store.payload(c.id)
-        titleLabel.stringValue = c.title ?? "\(c.kind.label) from \(c.appName)"
-        footerAction = nil
         var footer = c.metric
         var button: (String, () -> Void)?
         let v: NSView
@@ -171,67 +151,35 @@ final class PreviewPanel {
             contentSize = CGSize(width: 380, height: 200)
             v = l
         }
-        reveal.removeFromSuperview()
         if c.sensitive { // blurred until asked
             v.wantsLayer = true
             v.layerUsesCoreImageFilters = true
             v.layer?.filters = [CIFilter(name: "CIGaussianBlur", parameters: [kCIInputRadiusKey: 9])!]
         }
-        footerLabel.stringValue = footer
-        footerButton.title = button?.0 ?? ""
-        footerButton.isHidden = button == nil
-        footerAction = button?.1
-        well.addSubview(v)
-        body = v
-        if c.sensitive { bg.addSubview(reveal) }
+        model.title = c.title ?? "\(c.kind.label) from \(c.appName)"
+        model.footer = footer
+        model.button = button.map { (title: $0.0, run: $0.1) }
+        model.size = contentSize
+        model.secret = c.sensitive
+        model.reveal = { [weak self, weak v] in v?.layer?.filters = nil; self?.model.secret = false }
+        model.body = v
     }
 
     private static let room: CGFloat = 16 // transparent margin so the appearing spring's overshoot isn't clipped
 
     private func place(card: NSRect, drawer: NSRect) {
-        let header: CGFloat = 38, footer: CGFloat = 40, pad: CGFloat = 10, m = Self.room
-        let w = contentSize.width + 2 * pad, h = contentSize.height + header + footer
+        let m = Self.room, w = contentSize.width + 2 * PreviewChrome.pad
+        let h = contentSize.height + PreviewChrome.header + PreviewChrome.footer
         let screen = NSScreen.screens.first { $0.frame.intersects(drawer) }?.visibleFrame ?? drawer
         var g = NSRect(x: drawer.minX - w - Self.gap, y: card.midY - h / 2, width: w, height: h)
         g.origin.y = min(max(g.minY, screen.minY + 10), screen.maxY - h - 10)
         g.origin.x = max(g.minX, screen.minX + 10)
         panel.setFrame(g.insetBy(dx: -m, dy: -m), display: false)
-        glass.frame = NSRect(x: m, y: m, width: w, height: h)
-        titleLabel.frame = NSRect(x: pad + 6, y: h - header + 10, width: w - 2 * pad - 12, height: 18)
-        // A content well concentric with the glass: radius 18 − 10 inset = 8.
-        well.frame = NSRect(x: pad, y: footer, width: contentSize.width, height: contentSize.height)
-        body?.frame = well.bounds
-        let rs = reveal.fittingSize
-        reveal.frame = NSRect(x: pad + (contentSize.width - rs.width) / 2, y: footer + (contentSize.height - rs.height) / 2,
-                              width: rs.width, height: rs.height)
-        let bw = footerButton.isHidden ? 0 : footerButton.fittingSize.width
-        footerButton.frame = NSRect(x: w - pad - bw, y: 8, width: bw, height: 24)
-        footerLabel.frame = NSRect(x: pad + 6, y: 12, width: w - 2 * pad - bw - 16, height: 16)
-    }
-
-    @objc private func footerTapped() { footerAction?() }
-
-    @objc private func revealTapped() {
-        body?.layer?.filters = nil
-        reveal.removeFromSuperview()
+        host.frame = NSRect(x: m, y: m, width: w, height: h)
     }
 }
 
 /// Our windows never make the app active, so buttons in them must work on the first click.
 final class FirstMouseButton: NSButton {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-}
-
-/// The solid surface a previewed clip sits on, concentric with the glass around it.
-final class WellView: NSView {
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        wantsLayer = true
-        layer?.cornerRadius = PreviewPanel.radius - 10
-        layer?.cornerCurve = .continuous
-        layer?.masksToBounds = true
-    }
-    required init?(coder: NSCoder) { fatalError() }
-    override var wantsUpdateLayer: Bool { true }
-    override func updateLayer() { layer?.backgroundColor = NSColor.textBackgroundColor.cgColor }
 }

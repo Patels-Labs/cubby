@@ -1,7 +1,7 @@
 import AppKit
 import Carbon.HIToolbox
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+@MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private let menu = NSMenu()
     private var housekeepingTimer: Timer?
@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = Self.mainMenu()
 
         registerHotkey()
-        NotificationCenter.default.addObserver(forName: Settings.hotkeyChanged, object: nil, queue: .main) { [weak self] _ in self?.registerHotkey() }
+        NotificationCenter.default.addObserver(forName: Settings.hotkeyChanged, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.registerHotkey() } }
 
         ClipboardWatcher.shared.start()
         Store.shared.purge() // anything deleted last session is past undo
@@ -44,8 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.async { Settings.d.set(3, forKey: "thumbnailVersion") }
             }
         }
-        housekeepingTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in self?.housekeeping() }
-        secretsTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in Self.expireSecrets() }
+        housekeepingTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.housekeeping() } }
+        secretsTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { _ in MainActor.assumeIsolated { Self.expireSecrets() } }
         Self.expireSecrets()
 
         if CommandLine.arguments.contains("--light") { NSApp.appearance = NSAppearance(named: .aqua) } // screenshot testing
