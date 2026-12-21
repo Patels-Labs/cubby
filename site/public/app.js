@@ -1,4 +1,4 @@
-/* Motion follows the Glass & Motion design system (PasteCopy/docs/design-system.md):
+/* Motion follows the Glass & Motion design system (docs/design-system.md):
    springs from tokens.css, every animation starts from where things are now, input is never ignored or queued,
    things leave by shrinking toward where they came from, and a commit glints. */
 const $ = (s, el = document) => el.querySelector(s)
