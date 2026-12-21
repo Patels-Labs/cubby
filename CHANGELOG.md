@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.6.0](https://github.com/Patels-Labs/cubby/compare/v0.5.0...v0.6.0) (2026-12-21)
+
+
+### Features
+
+* link each release note to its PR, and thank the release's contributors ([2f55941](https://github.com/Patels-Labs/cubby/commit/2f55941830442472b4e0582f00a0668ac34acd6c))
+* write release notes from the merged commits, into the release PR ([bb72ea8](https://github.com/Patels-Labs/cubby/commit/bb72ea8a719d46c6e914e081f1c79fd6ae0083b6))
+* write release notes from the merged commits, into the release PR ([47bcbce](https://github.com/Patels-Labs/cubby/commit/47bcbce4e425d488008b424a16c21adaa4bf1bc6))
+
+
+### Bug Fixes
+
+* drop a squash merge's (#N) from release-note lines ([286ef85](https://github.com/Patels-Labs/cubby/commit/286ef85da1168bfe5d055577c8ad3defe0bbb45c))
+* release-note overrides on squash merges, every contributor, one notes run at a time ([3ed7927](https://github.com/Patels-Labs/cubby/commit/3ed7927417e9fec4b767cea91eee4c58c44ce4d4))
+* release-note writer on squash merges, every contributor, one notes run at a time ([d1a5ee1](https://github.com/Patels-Labs/cubby/commit/d1a5ee1d575efe30589eab4433e0a9a2e90478ba))
+
 ## [0.5.0](https://github.com/Patels-Labs/cubby/compare/v0.4.0...v0.5.0) (2026-12-21)
 
 
