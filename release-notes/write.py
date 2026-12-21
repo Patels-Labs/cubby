@@ -38,7 +38,7 @@ def kind(subject):
 def sentence(subject):
     """'feat(settings): settings on NightKit, and more' → 'Settings on NightKit, and more.'"""
     m = TYPE.match(subject)
-    text = (m.group(3) if m else subject).strip().rstrip(".")
+    text = re.sub(r"\s*\(#\d+\)$", "", (m.group(3) if m else subject).strip()).rstrip(".")  # a squash merge's " (#108)"
     return text[:1].upper() + text[1:] + "."
 
 
@@ -168,6 +168,7 @@ def self_test():
         "## Contributors", "", "[@heet](https://github.com/heet), [@newcomer](https://github.com/newcomer)", "",
     ])
     assert got == want, f"got:\n{got}\nwant:\n{want}"
+    assert sentence("fix: undo works (#108)") == "Undo works.", sentence("fix: undo works (#108)")
     assert compose("0.6.1", [("x", "chore: tidy", 1)]).endswith("Small improvements behind the scenes.\n")
     print("release notes self-test passed")
 
