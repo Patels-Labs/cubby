@@ -3,19 +3,19 @@
 The mark is a tilted clipboard drawn as one line, defined once on a 100-unit grid (glyph()). Every asset uses that
 same path; only the stroke weight changes with size (heavier when small) and tiny sizes drop a line:
 
-  AppIcon.svg       1024 master: cream body, red line         -> AppIcon.icns (64 px and up), AppIcon.png
-  AppIcon-small.svg 16 and 32 px: heavier line, two text lines     -> AppIcon.icns (16, 32)
   MenuBarIcon.svg   18 pt tall template, two text lines (black on clear; macOS tints it), loaded as SVG at runtime
+  Cubby.icon        the app icon Xcode builds (Icon Composer): cream background, the board and the clip as two
+  CubbyDev.icon     layers on the system's Liquid Glass; Dev (debug builds) swaps ink and paper so it's easy to tell apart
+  AppIcon.png       Cubby.icon rendered by Icon Composer's ictool, for the README
 
-Needs only macOS: `sips` renders SVG and `iconutil` packs the .icns. Generated files are committed.
+Needs Xcode (for ictool). Generated files are committed.
 """
-import os, subprocess, tempfile
+import os, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 PAPER, INK = "#F7E5D2", "#F0391A"
 TILT = -8      # degrees, about the glyph's centre
-SCALE = 7.6    # glyph units -> 1024 px: the clipboard fills ~70% of the icon body
 
 
 def glyph(stroke, color, lines=3):
@@ -28,48 +28,76 @@ def glyph(stroke, color, lines=3):
             f'<path d="{" ".join(text)}"/></g>')
 
 
-# The icon body must be exactly Apple's grid shape: an 824 x 824 rounded rect at (100, 100), radius 185.4.
-# macOS applies its own continuous corners to that; any other shape (even a close superellipse) gets shown
-# shrunk inside a grey tile, and a full-bleed square gets shrunk to fit.
-BODY = '<rect x="100" y="100" width="824" height="824" rx="185.4" fill="{fill}"/>'
-
-
-def app_icon(stroke, lines):
-    k, c = SCALE, 512 - 50 * SCALE
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">'
-            + BODY.format(fill=PAPER)
-            + f'<g transform="translate({c:.1f},{c:.1f}) scale({k})">{glyph(stroke, INK, lines)}</g></svg>\n')
-
-
 MASTERS = {
-    "AppIcon.svg": app_icon(stroke=3.8, lines=3),
-    "AppIcon-small.svg": app_icon(stroke=6.5, lines=2),
     # Cropped to the tilted clipboard's own bounds, so it stands as tall as other menu bar icons.
     "MenuBarIcon.svg": ('<svg xmlns="http://www.w3.org/2000/svg" width="15" height="18" viewBox="15 6 70 84">'
                         f'{glyph(stroke=8.5, color="#000", lines=2)}</svg>\n'),
 }
 
 
-def render(svg, px, out):
-    subprocess.run(["sips", "-s", "format", "png", "-z", str(px), str(px), svg, "--out", out], check=True, capture_output=True)
+def layer(part):
+    """One part of the drawing on Icon Composer's 1024 canvas, black on clear: icon.json fills it with ink or paper."""
+    k = ICON_SCALE
+    c = 512 - 50 * k
+    board = ('<rect x="25" y="20" width="50" height="66" rx="9" fill="none" stroke="#000" stroke-width="3.8"/>'
+             '<path d="M35,42 H65 M35,54 H65 M35,66 H56" fill="none" stroke="#000" stroke-width="3.8" stroke-linecap="round"/>')
+    clip = '<rect x="40" y="14" width="20" height="12" rx="4.5" fill="#000" stroke="#000" stroke-width="3.8" stroke-linejoin="round"/>'
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">'
+            f'<g transform="translate({c:.1f},{c:.1f}) scale({k}) rotate({TILT} 50 50)">{board if part == "board" else clip}</g></svg>\n')
+
+
+ICON_SCALE = 7.6 * 1024 / 824 * 0.94  # glyph units -> Icon Composer's 1024 canvas  (the whole body: about the share of it the drawing had before)
+
+
+def color(hex_):
+    r, g, b = (int(hex_[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return f"srgb:{r:.5f},{g:.5f},{b:.5f},1.00000"
+
+
+def icon_json(background, line):
+    """The clip in front (Liquid Glass catches it), the board behind, both filled with the line colour."""
+    import json
+    doc = {
+        "fill": {"solid": color(background)},
+        "groups": [{
+            "layers": [
+                {"name": "clip", "image-name": "clip.svg", "fill": {"solid": color(line)}, "glass": True},
+                {"name": "board", "image-name": "board.svg", "fill": {"solid": color(line)}, "glass": False},
+            ],
+            "shadow": {"kind": "neutral", "opacity": 0.4},
+            "translucency": {"enabled": False, "value": 0.5},  # off: the line stays solid ink
+        }],
+        "supported-platforms": {"squares": "shared"},
+    }
+    return json.dumps(doc, indent=2, sort_keys=True) + "\n"
+
+
+def write_icon(name, background, line):
+    assets = os.path.join(HERE, name, "Assets")
+    os.makedirs(assets, exist_ok=True)
+    for part in ("board", "clip"):
+        with open(os.path.join(assets, f"{part}.svg"), "w") as f:
+            f.write(layer(part))
+    with open(os.path.join(HERE, name, "icon.json"), "w") as f:
+        f.write(icon_json(background, line))
+
+
+def render_readme_png():
+    dev = subprocess.run(["xcode-select", "-p"], capture_output=True, text=True, check=True).stdout.strip()
+    ictool = os.path.join(os.path.dirname(dev), "Applications/Icon Composer.app/Contents/Executables/ictool")
+    subprocess.run([ictool, os.path.join(HERE, "Cubby.icon"), "--export-image", "--output-file", os.path.join(HERE, "AppIcon.png"),
+                    "--platform", "macOS", "--rendition", "Default", "--width", "512", "--height", "512", "--scale", "2"],
+                   check=True, capture_output=True)
 
 
 def main():
     for name, svg in MASTERS.items():
         with open(os.path.join(HERE, name), "w") as f:
             f.write(svg)
-    big, small = os.path.join(HERE, "AppIcon.svg"), os.path.join(HERE, "AppIcon-small.svg")
-    with tempfile.TemporaryDirectory() as tmp:
-        iconset = os.path.join(tmp, "AppIcon.iconset")
-        os.mkdir(iconset)
-        for size in (16, 32, 128, 256, 512):
-            for scale in (1, 2):
-                px = size * scale
-                name = f"icon_{size}x{size}{'@2x' if scale == 2 else ''}.png"
-                render(small if px <= 32 else big, px, os.path.join(iconset, name))
-        subprocess.run(["iconutil", "-c", "icns", iconset, "-o", os.path.join(HERE, "AppIcon.icns")], check=True)
-    render(big, 1024, os.path.join(HERE, "AppIcon.png"))
-    print("wrote", ", ".join(list(MASTERS) + ["AppIcon.icns", "AppIcon.png"]))
+    write_icon("Cubby.icon", PAPER, INK)
+    write_icon("CubbyDev.icon", INK, PAPER)
+    render_readme_png()
+    print("wrote", ", ".join(list(MASTERS) + ["Cubby.icon", "CubbyDev.icon", "AppIcon.png"]))
 
 
 if __name__ == "__main__":

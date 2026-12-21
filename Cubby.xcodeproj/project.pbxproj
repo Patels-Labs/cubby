@@ -7,18 +7,20 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		119E310236A56C6517425CAA /* Cubby.icon in Resources */ = {isa = PBXBuildFile; fileRef = FF9F1368926A2359A28936CA /* Cubby.icon */; };
+		4B4F427D40EBBB6D76625FDA /* CubbyDev.icon in Resources */ = {isa = PBXBuildFile; fileRef = B8D31269A6468B2FF64DBA4B /* CubbyDev.icon */; };
 		7BE0B29F8966BC297843D521 /* NightKit in Frameworks */ = {isa = PBXBuildFile; productRef = 00EE3681D6A9A63555923803 /* NightKit */; };
 		B84C249F2D858F83330FA56A /* MenuBarIcon.svg in Resources */ = {isa = PBXBuildFile; fileRef = 49926B282B0BD7759030E3E9 /* MenuBarIcon.svg */; };
 		BAA0FE9B63F625AFC6D1B5B2 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 0E6FB8DC50B666F35E02E633 /* Sparkle */; };
-		E9584C4C33BD7C8B377E421C /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 70EACD8670C5138A16E8B6DD /* AppIcon.icns */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		2AA6D92DCE7B1173756377ED /* Cubby.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cubby.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		49926B282B0BD7759030E3E9 /* MenuBarIcon.svg */ = {isa = PBXFileReference; path = MenuBarIcon.svg; sourceTree = "<group>"; };
 		59E35AA8B1F672542CE563DE /* NightKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NightKit; path = Packages/NightKit; sourceTree = SOURCE_ROOT; };
-		70EACD8670C5138A16E8B6DD /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		B8D31269A6468B2FF64DBA4B /* CubbyDev.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = CubbyDev.icon; sourceTree = "<group>"; };
 		DB6D34F5A10C98E4B75191D5 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
+		FF9F1368926A2359A28936CA /* Cubby.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = Cubby.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -84,7 +86,8 @@
 		C3583A8D58BF7E3FBD0A2CDF /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				70EACD8670C5138A16E8B6DD /* AppIcon.icns */,
+				FF9F1368926A2359A28936CA /* Cubby.icon */,
+				B8D31269A6468B2FF64DBA4B /* CubbyDev.icon */,
 				49926B282B0BD7759030E3E9 /* MenuBarIcon.svg */,
 				DB6D34F5A10C98E4B75191D5 /* Version.xcconfig */,
 			);
@@ -157,7 +160,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				E9584C4C33BD7C8B377E421C /* AppIcon.icns in Resources */,
+				119E310236A56C6517425CAA /* Cubby.icon in Resources */,
+				4B4F427D40EBBB6D76625FDA /* CubbyDev.icon in Resources */,
 				B84C249F2D858F83330FA56A /* MenuBarIcon.svg in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -178,7 +182,7 @@
 		565CFFFC220526849F3CB0DB /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = Cubby;
 				COMBINE_HIDPI_IMAGES = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Resources/Cubby-Info.plist";
@@ -331,7 +335,7 @@
 		EE641D55B0FFC81FF88A1011 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = CubbyDev;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;

@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import NightKit
 import Carbon.HIToolbox
 
@@ -74,60 +75,27 @@ enum Foreground {
 
 // MARK: new text clip (⌘N)
 
-final class NewTextWindow: NSObject, NSTextViewDelegate {
+@MainActor final class NewTextWindow {
     static let shared = NewTextWindow()
     private var window: NSWindow?
-    private let text = NSTextView()
+    private let model = NewTextModel()
 
     func show() {
         if window == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 260), styleMask: [.titled, .closable, .resizable],
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 280), styleMask: [.titled, .closable, .resizable],
                              backing: .buffered, defer: false)
             w.title = "New Text Clip"
             w.isReleasedWhenClosed = false
-            let sv = NSScrollView()
-            sv.documentView = text
-            sv.hasVerticalScroller = true
-            text.autoresizingMask = .width
-            text.font = .systemFont(ofSize: 13)
-            text.isRichText = false
-            text.textContainerInset = NSSize(width: 6, height: 8)
-            text.delegate = self
-            let add = NSButton(title: "Add to History", target: self, action: #selector(add))
-            add.keyEquivalent = "\r"
-            add.keyEquivalentModifierMask = .command
-            add.bezelStyle = .glass // glass.prominent: the one primary action, tinted ink
-            add.tintProminence = .primary
-            add.bezelColor = Ink.ink.nsColor()
-            let hint = NSTextField(labelWithString: "⌘↩ to add")
-            hint.textColor = .tertiaryLabelColor
-            hint.font = .systemFont(ofSize: 11)
-            let root = NSView()
-            for v in [sv, add, hint] { v.translatesAutoresizingMaskIntoConstraints = false; root.addSubview(v) }
-            NSLayoutConstraint.activate([
-                sv.topAnchor.constraint(equalTo: root.topAnchor), sv.leadingAnchor.constraint(equalTo: root.leadingAnchor),
-                sv.trailingAnchor.constraint(equalTo: root.trailingAnchor), sv.bottomAnchor.constraint(equalTo: add.topAnchor, constant: -12),
-                add.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -14), add.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -12),
-                hint.centerYAnchor.constraint(equalTo: add.centerYAnchor), hint.trailingAnchor.constraint(equalTo: add.leadingAnchor, constant: -10),
-            ])
-            w.contentView = root
+            w.contentView = NSHostingView(rootView: NewTextView(model: model) { [weak self] in self?.add() })
             w.center()
             window = w
         }
-        text.string = ""
+        model.text = ""
         window.map(Foreground.show)
-        window?.makeFirstResponder(text)
     }
 
-    /// ⌘↩ adds (the text view would otherwise take it before the button's key equivalent).
-    func textView(_ textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        guard NSApp.currentEvent?.modifierFlags.contains(.command) == true, NSApp.currentEvent?.keyCode == 36 else { return false }
-        add()
-        return true
-    }
-
-    @objc private func add() {
-        let s = text.string
+    private func add() {
+        let s = model.text
         guard !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return NSSound.beep() }
         let items = [PayloadItem(types: ["public.utf8-plain-text"], data: ["public.utf8-plain-text": Data(s.utf8)])]
         DispatchQueue.global(qos: .userInitiated).async {

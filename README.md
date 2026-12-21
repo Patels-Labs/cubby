@@ -81,7 +81,7 @@ Sources/Cubby/
   Capture/   clipboard watcher, classifier (kind, checksum, previews), pasteboard writer
   Store/     SQLite + FTS5 store, blob files, models
   Panel/     the drawer, cards, preview, filter tray, toasts
-Resources/   Info.plist, icons (+ icons.py: one drawing -> AppIcon.icns and the menu bar SVG)
+Resources/   Cubby.icon / CubbyDev.icon (Icon Composer), the menu bar SVG, icons.py (one drawing -> all of them), Sparkle Info.plist, Version.xcconfig
 ```
 
 Clips live in `~/Library/Application Support/Cubby/`: `store.sqlite` holds the rows, card previews and search index, and `blobs/` holds each clip's full clipboard data, compressed with LZFSE.

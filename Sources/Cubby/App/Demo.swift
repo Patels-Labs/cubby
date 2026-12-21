@@ -7,9 +7,9 @@ import AppKit
 /// `--demo` (drawer), `--demo-hover` (drawer, second card hovered), `--demo-colors` (a pinboard's colour choices), `--demo-filters`, `--demo-preview` (drawer + preview), `--demo-secret` (preview of a secret), `--demo-rename`, `--demo-newtext`,
 /// `--demo-toast`, `--demo-settings [page name]`.
 /// Add `--backdrop` for a white window behind the drawer, `-showDuringSharing YES` to make the drawer visible to screenshots, and `--light` for light mode.
-enum Demo {
-    static let isOn = CommandLine.arguments.contains { $0.hasPrefix("--demo") }
-    static let dir = FileManager.default.temporaryDirectory.appending(path: "cubby-demo-\(ProcessInfo.processInfo.processIdentifier)")
+@MainActor enum Demo {
+    nonisolated static let isOn = CommandLine.arguments.contains { $0.hasPrefix("--demo") }
+    nonisolated static let dir = FileManager.default.temporaryDirectory.appending(path: "cubby-demo-\(ProcessInfo.processInfo.processIdentifier)")
 
     static func launch(_ args: [String]) {
         func after(_ flag: String) -> String? { args.firstIndex(of: flag).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } }
@@ -20,7 +20,8 @@ enum Demo {
         } else if args.contains("--demo-newtext") {
             NewTextWindow.shared.show()
         } else if args.contains("--demo-toast") {
-            Toast.shared.show("Deleted 2 clips", action: ("Undo", {}), in: NSScreen.main!.visibleFrame.insetBy(dx: 400, dy: 100))
+            let area = NSScreen.main!.visibleFrame.insetBy(dx: 400, dy: 100)
+            Toast.shared.show("Deleted 2 clips", action: ("Undo", { Toast.shared.show("Undone", in: area) }), in: area) // Undo answers
         } else {
             PanelController.shared.show()
             if args.contains("--demo-colors") {

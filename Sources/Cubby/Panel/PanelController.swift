@@ -2,7 +2,7 @@ import AppKit
 import NightKit
 
 /// Owns the drawer window: placement, show/hide/toggle, slide animation, keyboard routing.
-final class PanelController: NSObject, NSWindowDelegate {
+@MainActor final class PanelController: NSObject, NSWindowDelegate {
     static let shared = PanelController()
 
     private let panel: DrawerPanel

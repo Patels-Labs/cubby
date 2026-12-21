@@ -32,7 +32,9 @@ targets:
         type: syncedFolder           # new files show up in Xcode without regenerating
       - path: Resources/MenuBarIcon.svg
         buildPhase: resources
-      - path: Resources/AppIcon.icns
+      - path: Resources/Cubby.icon          # Release; drawn by Resources/icons.py
+        buildPhase: resources
+      - path: Resources/CubbyDev.icon       # Debug: ink and paper swapped, so a dev build is easy to tell apart
         buildPhase: resources
     dependencies:
       - package: NightKit
@@ -42,7 +44,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.heetpatel.cubby
         PRODUCT_NAME: Cubby
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_FILE: Resources/Cubby-Info.plist   # Sparkle's keys and the icon; Xcode merges in the generated ones
+        INFOPLIST_FILE: Resources/Cubby-Info.plist   # Sparkle's keys; Xcode merges in the generated ones
         INFOPLIST_KEY_CFBundleDisplayName: Cubby
         INFOPLIST_KEY_LSUIElement: YES               # a menu bar app: no Dock icon
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
@@ -52,9 +54,11 @@ targets:
         SPARKLE_PUBLIC_KEY: ""
       configs:
         Debug:
+          ASSETCATALOG_COMPILER_APPICON_NAME: CubbyDev
           # A stable signature, so macOS keeps the Accessibility grant (direct paste) across rebuilds.
           CODE_SIGN_STYLE: Manual
           CODE_SIGN_IDENTITY: Apple Development
           DEVELOPMENT_TEAM: XS64NY3897
         Release:
+          ASSETCATALOG_COMPILER_APPICON_NAME: Cubby
           SPARKLE_PUBLIC_KEY: "LjojaqkS6kNy5N8Jt4WWDCYeUaTmYGpYbiWsJR7yhdw="   # never change: installed copies trust only this key
