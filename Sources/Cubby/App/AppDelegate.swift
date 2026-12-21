@@ -22,6 +22,8 @@ import Carbon.HIToolbox
         if Demo.isOn { // sample clips in a throwaway store; nothing that would compete with the real Cubby
             NSApp.mainMenu = Self.mainMenu()
             if CommandLine.arguments.contains("--light") { NSApp.appearance = NSAppearance(named: .aqua) }
+            // `--demo --check-for-updates -SUFeedURL <local appcast>`: tests updating without touching the real history.
+            if CommandLine.arguments.contains("--check-for-updates") { Updates.start() }
             return Demo.launch(CommandLine.arguments)
         }
         Updates.start()
