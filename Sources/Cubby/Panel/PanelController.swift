@@ -37,7 +37,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         }
         // Open windows inside the click/keypress itself: macOS only lets us become active while handling user input.
         drawer.onNewText = { [weak self] in NewTextWindow.shared.show(); self?.hide() }
-        drawer.onSettings = { [weak self] in SettingsWindow.shared.show(); self?.hide() }
+        drawer.onSettings = { [weak self] in CubbySettings.show(); self?.hide() }
         drawer.list.table.onType = { [weak self] text in self?.drawer.search.begin(with: text) }
         panel.onCommand = { [weak self] key, shift in
             guard let t = self?.drawer.list.table else { return false }

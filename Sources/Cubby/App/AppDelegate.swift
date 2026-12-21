@@ -100,7 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(.separator())
         menu.addItem(ActionItem("About Cubby", key: "") { NSApp.activate(); NSApp.orderFrontStandardAboutPanel(nil) })
         if Updates.isConfigured { menu.addItem(ActionItem("Check for Updates…", key: "") { Updates.checkNow() }) }
-        menu.addItem(ActionItem("Settings…", key: ",") { SettingsWindow.shared.show() })
+        menu.addItem(ActionItem("Settings…", key: ",") { CubbySettings.show() })
         menu.addItem(ActionItem("Quit Cubby", key: "q") { NSApp.terminate(nil) })
     }
 
