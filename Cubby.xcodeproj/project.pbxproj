@@ -1,0 +1,410 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		7BE0B29F8966BC297843D521 /* NightKit in Frameworks */ = {isa = PBXBuildFile; productRef = 00EE3681D6A9A63555923803 /* NightKit */; };
+		B84C249F2D858F83330FA56A /* MenuBarIcon.svg in Resources */ = {isa = PBXBuildFile; fileRef = 49926B282B0BD7759030E3E9 /* MenuBarIcon.svg */; };
+		BAA0FE9B63F625AFC6D1B5B2 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 0E6FB8DC50B666F35E02E633 /* Sparkle */; };
+		E9584C4C33BD7C8B377E421C /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 70EACD8670C5138A16E8B6DD /* AppIcon.icns */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		2AA6D92DCE7B1173756377ED /* Cubby.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cubby.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		49926B282B0BD7759030E3E9 /* MenuBarIcon.svg */ = {isa = PBXFileReference; path = MenuBarIcon.svg; sourceTree = "<group>"; };
+		59E35AA8B1F672542CE563DE /* NightKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NightKit; path = Packages/NightKit; sourceTree = SOURCE_ROOT; };
+		70EACD8670C5138A16E8B6DD /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		DB6D34F5A10C98E4B75191D5 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		11101E8C48A7B1A0DFEDC900 /* Cubby */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			name = Cubby;
+			path = Cubby;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A053CCD97D4AF422148F2A50 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7BE0B29F8966BC297843D521 /* NightKit in Frameworks */,
+				BAA0FE9B63F625AFC6D1B5B2 /* Sparkle in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0D6A126E2222B99AB03CC6E3 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				59E35AA8B1F672542CE563DE /* NightKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		2E2A2BAF4DF6F38DFFF75C53 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				11101E8C48A7B1A0DFEDC900 /* Cubby */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		42F8A8ADA904FB3D3CFDB5B2 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				2AA6D92DCE7B1173756377ED /* Cubby.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		513FC062BA87A33B7FD79F4B = {
+			isa = PBXGroup;
+			children = (
+				0D6A126E2222B99AB03CC6E3 /* Packages */,
+				C3583A8D58BF7E3FBD0A2CDF /* Resources */,
+				2E2A2BAF4DF6F38DFFF75C53 /* Sources */,
+				42F8A8ADA904FB3D3CFDB5B2 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C3583A8D58BF7E3FBD0A2CDF /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				70EACD8670C5138A16E8B6DD /* AppIcon.icns */,
+				49926B282B0BD7759030E3E9 /* MenuBarIcon.svg */,
+				DB6D34F5A10C98E4B75191D5 /* Version.xcconfig */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D84EF1185BC60AA232EE6198 /* Cubby */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 077AD92BF5D8FDB11DD2C24C /* Build configuration list for PBXNativeTarget "Cubby" */;
+			buildPhases = (
+				09CCC25061859D6F08978EBE /* Sources */,
+				C3688D775C2FBFFBFFC2AC39 /* Resources */,
+				A053CCD97D4AF422148F2A50 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				11101E8C48A7B1A0DFEDC900 /* Cubby */,
+			);
+			name = Cubby;
+			packageProductDependencies = (
+				00EE3681D6A9A63555923803 /* NightKit */,
+				0E6FB8DC50B666F35E02E633 /* Sparkle */,
+			);
+			productName = Cubby;
+			productReference = 2AA6D92DCE7B1173756377ED /* Cubby.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B02CD4A4F7EBF412BC926C4F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 63305E8A8B6ACB39445720ED /* Build configuration list for PBXProject "Cubby" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 513FC062BA87A33B7FD79F4B;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				0EDCCE73A9FAD8D549C95D42 /* XCRemoteSwiftPackageReference "Sparkle" */,
+				8E466E5ECEF2F0D3240B836D /* XCLocalSwiftPackageReference "Packages/NightKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 42F8A8ADA904FB3D3CFDB5B2 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D84EF1185BC60AA232EE6198 /* Cubby */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C3688D775C2FBFFBFFC2AC39 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E9584C4C33BD7C8B377E421C /* AppIcon.icns in Resources */,
+				B84C249F2D858F83330FA56A /* MenuBarIcon.svg in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		09CCC25061859D6F08978EBE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		565CFFFC220526849F3CB0DB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Resources/Cubby-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Cubby;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Heet Patel. Licensed under the GNU GPL v3.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.heetpatel.cubby;
+				PRODUCT_NAME = Cubby;
+				SDKROOT = macosx;
+				SPARKLE_PUBLIC_KEY = "LjojaqkS6kNy5N8Jt4WWDCYeUaTmYGpYbiWsJR7yhdw=";
+			};
+			name = Release;
+		};
+		8BC120C8193D441C2A3F1FE9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DB6D34F5A10C98E4B75191D5 /* Version.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		CAF7857273FD4F98B9C57B60 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = DB6D34F5A10C98E4B75191D5 /* Version.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		EE641D55B0FFC81FF88A1011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				DEVELOPMENT_TEAM = XS64NY3897;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Resources/Cubby-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Cubby;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_LSUIElement = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 Heet Patel. Licensed under the GNU GPL v3.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.heetpatel.cubby;
+				PRODUCT_NAME = Cubby;
+				SDKROOT = macosx;
+				SPARKLE_PUBLIC_KEY = "";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		077AD92BF5D8FDB11DD2C24C /* Build configuration list for PBXNativeTarget "Cubby" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EE641D55B0FFC81FF88A1011 /* Debug */,
+				565CFFFC220526849F3CB0DB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		63305E8A8B6ACB39445720ED /* Build configuration list for PBXProject "Cubby" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CAF7857273FD4F98B9C57B60 /* Debug */,
+				8BC120C8193D441C2A3F1FE9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		8E466E5ECEF2F0D3240B836D /* XCLocalSwiftPackageReference "Packages/NightKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/NightKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		0EDCCE73A9FAD8D549C95D42 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = exactVersion;
+				version = 2.10.1;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		00EE3681D6A9A63555923803 /* NightKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NightKit;
+		};
+		0E6FB8DC50B666F35E02E633 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0EDCCE73A9FAD8D549C95D42 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = B02CD4A4F7EBF412BC926C4F /* Project object */;
+}

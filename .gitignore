@@ -7,3 +7,4 @@ dmg/
 
 # Cloudflare dev cache
 site/.wrangler/
+xcuserdata/

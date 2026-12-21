@@ -132,7 +132,7 @@ final class Store: @unchecked Sendable {
         }
     }
 
-    private func locked<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
+    @discardableResult private func locked<T>(_ body: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return body() }
 
     private func notify() {
         DispatchQueue.main.async { NotificationCenter.default.post(name: Self.changed, object: nil) }

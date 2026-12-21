@@ -57,20 +57,21 @@ Requires macOS 26 or later.
 
 ## Build from source
 
-You only need the Xcode Command Line Tools; full Xcode isn't required.
+You need Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`). `Cubby.xcodeproj` is generated from `project.yml`, and [NightKit](https://github.com/Patels-Labs/NightKit) is a submodule, so clone with `--recurse-submodules` (or run `git submodule update --init`).
 
 ```bash
-./build.sh        # builds build/Cubby.app
+./build.sh        # builds build/Cubby.app with xcodebuild, signs it and runs its self-test
 ./build.sh run    # builds and relaunches it
-./build.sh release  # Developer ID-signed, notarized and stapled build/Cubby-<version>.dmg
-build/Cubby.app/Contents/MacOS/Cubby --self-test
+./build.sh release  # Developer ID-signed, notarized and stapled build/Cubby-<version>.dmg, plus the appcast
 ```
+
+To work in Xcode, open `Cubby.xcodeproj` and run the **Cubby** scheme. Debug builds never check for updates.
 
 `build.sh release` needs a "Developer ID Application" certificate in your keychain and a notarytool profile named `notary`, saved once with `xcrun notarytool store-credentials notary --key AuthKey_<id>.p8 --key-id <id> --issuer <issuer id>`.
 
 `build.sh` signs with your first "Apple Development" identity when you have one. A stable signature keeps the Accessibility permission across rebuilds; without one, it signs ad hoc.
 
-Pushing a `v*` tag runs the **Build DMG** workflow, which signs, notarizes and attaches `Cubby-<version>.dmg` to a GitHub release. It needs the repository secrets `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `NOTARY_KEY_P8`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID`. Pushes to `main` build an unsigned test DMG. It also signs the DMG for Sparkle with the `SPARKLE_PRIVATE_KEY` secret and attaches an `appcast.xml`; installed copies read the latest one from `releases/latest/download/appcast.xml`.
+**Releases** come from [release-please](https://github.com/googleapis/release-please). It keeps a release PR open with the next version and a changelog, built from the Conventional Commit titles of merged PRs (`feat:`, `fix:`). Merging it tags the version and makes a draft release. The **release** workflow then builds, notarizes and signs `Cubby-<version>.dmg` and its Sparkle `appcast.xml`, attaches them, and publishes the release. Hand-written notes in `release-notes/<version>.md` replace the generated ones in the update window. The workflow needs the repository secrets `DEVELOPER_ID_P12`, `DEVELOPER_ID_P12_PASSWORD`, `NOTARY_KEY_P8`, `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID` and `SPARKLE_PRIVATE_KEY`. Every PR runs the **ci** workflow: the Xcode build and the self-test.
 
 ## Project layout
 

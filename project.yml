@@ -1,0 +1,60 @@
+# Source of truth for Cubby.xcodeproj. Regenerate with: xcodegen (build.sh does it when this file is newer).
+name: Cubby
+options:
+  bundleIdPrefix: com.heetpatel
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  NightKit:
+    path: Packages/NightKit   # git submodule: Patels-Labs/NightKit
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.1
+configFiles:                   # MARKETING_VERSION
+  Debug: Resources/Version.xcconfig
+  Release: Resources/Version.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"             # Swift 6 language mode is a separate change
+    CURRENT_PROJECT_VERSION: "1"     # build.sh passes the commit count: Sparkle only offers a build with a higher number
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_HARDENED_RUNTIME: YES
+    ARCHS: arm64
+targets:
+  Cubby:
+    type: application
+    platform: macOS
+    scheme: {}   # build.sh builds this scheme
+    sources:
+      - path: Sources/Cubby
+        type: syncedFolder           # new files show up in Xcode without regenerating
+      - path: Resources/MenuBarIcon.svg
+        buildPhase: resources
+      - path: Resources/AppIcon.icns
+        buildPhase: resources
+    dependencies:
+      - package: NightKit
+      - package: Sparkle
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.heetpatel.cubby
+        PRODUCT_NAME: Cubby
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: Resources/Cubby-Info.plist   # Sparkle's keys and the icon; Xcode merges in the generated ones
+        INFOPLIST_KEY_CFBundleDisplayName: Cubby
+        INFOPLIST_KEY_LSUIElement: YES               # a menu bar app: no Dock icon
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Heet Patel. Licensed under the GNU GPL v3."
+        # Updates: the EdDSA public key from Sparkle's generate_keys (its private half: login keychain, account "cubby").
+        # Empty in Debug, so a dev build never checks for updates and hides Check for Updates….
+        SPARKLE_PUBLIC_KEY: ""
+      configs:
+        Debug:
+          # A stable signature, so macOS keeps the Accessibility grant (direct paste) across rebuilds.
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Development
+          DEVELOPMENT_TEAM: XS64NY3897
+        Release:
+          SPARKLE_PUBLIC_KEY: "LjojaqkS6kNy5N8Jt4WWDCYeUaTmYGpYbiWsJR7yhdw="   # never change: installed copies trust only this key
