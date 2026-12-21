@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/Patels-Labs/cubby/compare/v0.6.0...v0.7.0) (2026-12-21)
+
+
+### Features
+
+* NightKit 0.4.0's capsule buttons, and Erase in the delete style ([8e4556a](https://github.com/Patels-Labs/cubby/commit/8e4556a1d56b99868ddd010e220bca0b99b50b25))
+* NightKit 0.4.0's capsule buttons, and Erase in the delete style ([fb477ed](https://github.com/Patels-Labs/cubby/commit/fb477ed1b3838aefc33420506f114aa5c2a3a8a5))
+
 ## [0.6.0](https://github.com/Patels-Labs/cubby/compare/v0.5.0...v0.6.0) (2026-12-21)
 
 
