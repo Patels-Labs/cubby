@@ -1,4 +1,5 @@
 import AppKit
+import NightKit
 
 /// Vertical list of content-sized cards, grouped by day in History.
 final class ClipList: NSScrollView, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate {
@@ -76,7 +77,7 @@ final class ClipList: NSScrollView, NSTableViewDataSource, NSTableViewDelegate, 
         if isLiveInsert, let r = row(of: newTop!), let cell = table.view(atColumn: 0, row: r, makeIfNecessary: false) as? CardCell {
             // A capture arriving while the drawer is open springs in from just above (motion.bouncy).
             cell.card.springIn(from: 0.94, dy: 0, motion: .bouncy)
-            let fade = Motion.quick.animation("opacity")
+            let fade = Motion.quick.layer("opacity")
             fade.fromValue = 0
             cell.card.layer?.add(fade, forKey: "fadeIn")
         }
@@ -498,8 +499,8 @@ final class CardView: NSView {
         // surface.card: one quiet fill. Hover lifts it a little (motion.snap); the selection is an ink edge.
         layer?.backgroundColor = (isHovered || isSelected ? Theme.cardHover : Theme.cardFill).cgColor
         layer?.borderWidth = isSelected ? 1.5 : 0
-        layer?.borderColor = Ink.ink.cgColor
-        layer?.add(Motion.snap.animation("backgroundColor"), forKey: "hover")
+        layer?.borderColor = Ink.ink.nsColor().cgColor
+        layer?.add(Motion.snap.layer("backgroundColor"), forKey: "hover")
     }
 
     // MARK: sizing (shared by layout and the table's row heights)

@@ -1,4 +1,5 @@
 import AppKit
+import NightKit
 
 /// Glass capsule at the top of the drawer ("Copied", "Pinned to Links", "Deleted · Undo"). Its own window, so it also
 /// shows after the drawer closes. It springs in (scale.appear, motion.bouncy) and leaves on motion.quick.
@@ -59,7 +60,7 @@ final class Toast {
         panel.orderFrontRegardless()
         if !wasVisible {
             glass.springIn(from: 0.94, dy: 8, motion: .bouncy)
-            let fade = Motion.quick.animation("opacity")
+            let fade = Motion.quick.layer("opacity")
             fade.fromValue = 0
             glass.layer?.add(fade, forKey: "fadeIn")
         }

@@ -1,4 +1,5 @@
 import AppKit
+import NightKit
 
 /// Always-visible search capsule (full width of the drawer column): a quiet 8% fill, no bezel and no focus ring.
 final class SearchField: NSView, NSTextFieldDelegate {
@@ -64,7 +65,7 @@ final class SearchField: NSView, NSTextFieldDelegate {
             b.contentTintColor = Ink.adaptive
             b.wantsLayer = true
             b.layer?.cornerRadius = 9
-            b.layer?.backgroundColor = Ink.ink.withAlphaComponent(0.18).cgColor
+            b.layer?.backgroundColor = Ink.ink.nsColor().withAlphaComponent(0.18).cgColor
             b.heightAnchor.constraint(equalToConstant: 18).isActive = true
             b.widthAnchor.constraint(equalToConstant: b.fittingSize.width + 10).isActive = true
             let remove = item.remove
@@ -128,7 +129,7 @@ final class IconButton: NSButton {
     override var wantsUpdateLayer: Bool { true }
     override func updateLayer() {
         layer?.backgroundColor = hover ? Theme.chipFill.cgColor : .clear
-        layer?.add(Motion.snap.animation("backgroundColor"), forKey: "hover") // fades from wherever it was
+        layer?.add(Motion.snap.layer("backgroundColor"), forKey: "hover") // fades from wherever it was
     }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

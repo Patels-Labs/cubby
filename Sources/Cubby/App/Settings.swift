@@ -1,4 +1,5 @@
 import AppKit
+import NightKit
 import Carbon.HIToolbox
 
 /// UserDefaults-backed preferences (the SwiftUI views bind the same keys with @AppStorage).
@@ -97,7 +98,7 @@ final class NewTextWindow: NSObject, NSTextViewDelegate {
             add.keyEquivalentModifierMask = .command
             add.bezelStyle = .glass // glass.prominent: the one primary action, tinted ink
             add.tintProminence = .primary
-            add.bezelColor = Ink.ink
+            add.bezelColor = Ink.ink.nsColor()
             let hint = NSTextField(labelWithString: "⌘↩ to add")
             hint.textColor = .tertiaryLabelColor
             hint.font = .systemFont(ofSize: 11)

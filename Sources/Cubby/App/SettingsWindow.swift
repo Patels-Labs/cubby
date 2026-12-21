@@ -1,4 +1,5 @@
 import AppKit
+import NightKit
 import Carbon.HIToolbox
 import ServiceManagement
 import SwiftUI
@@ -92,7 +93,7 @@ private final class SettingsModel: ObservableObject {
 
     func select(_ p: Pane) {
         guard p != pane else { return }
-        withAnimation(Motion.reduced ? .easeOut(duration: 0.15) : .spring(duration: Motion.follow.spec.duration, bounce: 0)) { pane = p }
+        withAnimation(Motion.isReduced ? .easeOut(duration: 0.15) : .spring(duration: Motion.follow.spec.duration, bounce: 0)) { pane = p }
     }
 }
 
@@ -165,7 +166,7 @@ private struct Sidebar: View {
 
 // MARK: - Building blocks
 
-private var ink: Color { Color(nsColor: Ink.ink) } // a fresh colour each read: SwiftUI caches a dynamic NSColor
+@MainActor private var ink: Color { Ink.ink.color } // a fresh colour each read: SwiftUI caches a dynamic NSColor
 private let cardFill = Color.primary.opacity(0.05)
 
 /// A group: its title above, one card holding the rows (no dividers), and an optional footnote below.

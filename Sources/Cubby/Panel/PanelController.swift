@@ -1,4 +1,5 @@
 import AppKit
+import NightKit
 
 /// Owns the drawer window: placement, show/hide/toggle, slide animation, keyboard routing.
 final class PanelController: NSObject, NSWindowDelegate {
@@ -80,13 +81,13 @@ final class PanelController: NSObject, NSWindowDelegate {
         layer.removeAllAnimations()
         layer.transform = CATransform3DIdentity
         layer.opacity = 1
-        if !Motion.reduced {
-            let slide = Motion.smooth.animation("transform.translation.x")
+        if !Motion.isReduced {
+            let slide = Motion.smooth.layer("transform.translation.x")
             slide.fromValue = layer.animation(forKey: "transform.translation.x") == nil && fromX == 0 ? offscreenX : fromX
             slide.toValue = 0
             layer.add(slide, forKey: "slide")
         }
-        let fade = Motion.quick.animation("opacity")
+        let fade = Motion.quick.layer("opacity")
         fade.fromValue = fromOpacity
         fade.toValue = 1
         layer.add(fade, forKey: "fade")
@@ -160,7 +161,7 @@ final class PanelController: NSObject, NSWindowDelegate {
         // Back into the edge it came from (motion.quick, as dismissals are). Reduce Motion: fade only.
         let slide = CABasicAnimation(keyPath: "transform.translation.x")
         slide.fromValue = layer.presentation()?.value(forKeyPath: "transform.translation.x") ?? 0
-        slide.toValue = Motion.reduced ? 0 : offscreenX
+        slide.toValue = Motion.isReduced ? 0 : offscreenX
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = layer.presentation()?.opacity ?? 1
         fade.toValue = 0
