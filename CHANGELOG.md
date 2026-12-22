@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.8.0](https://github.com/Patels-Labs/cubby/compare/v0.7.0...v0.8.0) (2026-12-22)
+
+
+### Features
+
+* pinboard reorders slide instead of popping ([631d5e7](https://github.com/Patels-Labs/cubby/commit/631d5e728e9de9510ae9c5fd3b5121dece1f1353))
+* pinboard reorders slide instead of popping ([6e37d32](https://github.com/Patels-Labs/cubby/commit/6e37d32b563fc51bcd0b9226723b505e376a3f8c))
+
+
+### Bug Fixes
+
+* unpin from the menus you'd look in ([5b71efe](https://github.com/Patels-Labs/cubby/commit/5b71efeeb988233f738b7e4bd62793cfdfa629ec))
+* unpin from the menus you'd look in ([6ee10c5](https://github.com/Patels-Labs/cubby/commit/6ee10c5ab79a8706e929f7a175df84121d6abcc4))
+
 ## [0.7.0](https://github.com/Patels-Labs/cubby/compare/v0.6.0...v0.7.0) (2026-12-21)
 
 
